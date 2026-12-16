@@ -1,0 +1,136 @@
+; Pure Kotoba S-form Companion Ontology for com-junkawasaki/rs-jsonnet
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology com.junkawasaki.rsjsonnetontology.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:verification-state :hypothesis)
+  (:as-of "2026-12-16")
+  (:authority "com-junkawasaki/rs-jsonnet")
+  (:iri-base "https://itonami.cloud/ns/rs-jsonnet-ontology#")
+  (:imports ["lang/ontology-as-code.kotoba" "west-manifest/docs/process-cycle/ontology/oac/governance-core.kotoba" "itonami/ontology/oac-keisan-shushu.kotoba"])
+
+  (class :rs-jsonnet-ontology/SourceArtifact
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :rs-jsonnet-ontology/entityId)
+    (:required [:rs-jsonnet-ontology/entityId :rs-jsonnet-ontology/filePath :rs-jsonnet-ontology/language :rs-jsonnet-ontology/isGenerated :rs-jsonnet-ontology/lastModified])
+    (:invariant "Every SourceArtifact must have a non-empty filePath and a valid language value.")
+    (:meaning "Ensures every source file in the repository is tracked with provenance and language metadata."))
+
+  (class :rs-jsonnet-ontology/AstNode
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :rs-jsonnet-ontology/entityId)
+    (:required [:rs-jsonnet-ontology/entityId :rs-jsonnet-ontology/nodeKind :rs-jsonnet-ontology/sourceSpanStart :rs-jsonnet-ontology/sourceSpanEnd :rs-jsonnet-ontology/hasChildren])
+    (:invariant "If isPure is true then no external side-effect handlers may be attached to the context.")
+    (:meaning "Guarantees that pure evaluation contexts do not share mutable state with impure contexts."))
+
+  (class :rs-jsonnet-ontology/EvalContext
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :rs-jsonnet-ontology/entityId)
+    (:required [:rs-jsonnet-ontology/entityId :rs-jsonnet-ontology/contextId :rs-jsonnet-ontology/externalVarCount :rs-jsonnet-ontology/isPure :rs-jsonnet-ontology/startedAt])
+    (:invariant "A RuntimeManager cannot transition to isActive=true without a valid dbBackend configured.")
+    (:meaning "Manages the lifecycle of runtime manager instances from creation through activation to shutdown."))
+
+  (class :rs-jsonnet-ontology/RuntimeManager
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :rs-jsonnet-ontology/entityId)
+    (:required [:rs-jsonnet-ontology/entityId :rs-jsonnet-ontology/managerId :rs-jsonnet-ontology/dbBackend :rs-jsonnet-ontology/externalCallTimeoutMs :rs-jsonnet-ontology/isActive])
+    (:invariant "coverageRatio must be between 0.0 and 1.0 inclusive, and passingTestCount must not exceed totalTestCount.")
+    (:meaning "Tracks Jsonnet feature coverage across test suites to measure implementation completeness."))
+
+  (class :rs-jsonnet-ontology/TestSuite
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :rs-jsonnet-ontology/entityId)
+    (:required [:rs-jsonnet-ontology/entityId :rs-jsonnet-ontology/suitePath :rs-jsonnet-ontology/totalTestCount :rs-jsonnet-ontology/passingTestCount :rs-jsonnet-ontology/coverageRatio])
+    (:invariant "If isGoogleCompatible is true then sourceLanguage must be Jsonnet.")
+    (:meaning "Classifies standard library modules by their compatibility level with Google Jsonnet."))
+
+  (class :rs-jsonnet-ontology/StdlibModule
+    (:extends [:kotoba/Resource])
+    (:implements [:gov/DomainGovernedArtifact :gov/DomainGovernedArtifact])
+    (:verification-state :hypothesis)
+    (:primary-key :rs-jsonnet-ontology/entityId)
+    (:required [:rs-jsonnet-ontology/entityId :rs-jsonnet-ontology/moduleName :rs-jsonnet-ontology/functionCount :rs-jsonnet-ontology/isGoogleCompatible :rs-jsonnet-ontology/sourceLanguage])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A built-in or external Jsonnet standard library module such as google_stdlib or the internal stdlib."))
+
+  (relation :rs-jsonnet-ontology/sourceContainsAstNode
+    (:from :rs-jsonnet-ontology/SourceArtifact)
+    (:to :rs-jsonnet-ontology/AstNode)
+    (:foreign-key :rs-jsonnet-ontology/entityId))
+
+  (relation :rs-jsonnet-ontology/evalContextUsesRuntime
+    (:from :rs-jsonnet-ontology/EvalContext)
+    (:to :rs-jsonnet-ontology/RuntimeManager)
+    (:foreign-key :rs-jsonnet-ontology/entityId))
+
+  (relation :rs-jsonnet-ontology/testSuiteValidatesSource
+    (:from :rs-jsonnet-ontology/TestSuite)
+    (:to :rs-jsonnet-ontology/SourceArtifact)
+    (:foreign-key :rs-jsonnet-ontology/entityId))
+
+  (relation :rs-jsonnet-ontology/stdlibModuleProvidesContext
+    (:from :rs-jsonnet-ontology/StdlibModule)
+    (:to :rs-jsonnet-ontology/EvalContext)
+    (:foreign-key :rs-jsonnet-ontology/entityId))
+
+  (relation :rs-jsonnet-ontology/runtimeManagesEvalContext
+    (:from :rs-jsonnet-ontology/RuntimeManager)
+    (:to :rs-jsonnet-ontology/EvalContext)
+    (:foreign-key :rs-jsonnet-ontology/entityId))
+
+  (cross-relation :rs-jsonnet-ontology/rsJsonnetOntologyToRepositoryAnchor
+    (:from :rs-jsonnet-ontology/SourceArtifact)
+    (:target-ontology "west-manifest.governance-core")
+    (:to :gov/RepositoryAnchor)
+    (:foreign-key :rs-jsonnet-ontology/repositoryAnchorId))
+
+  (cross-relation :rs-jsonnet-ontology/rsJsonnetOntologyToCanonicalParent
+    (:from :rs-jsonnet-ontology/SourceArtifact)
+    (:target-ontology "itonami.oac.keisan.shushu")
+    (:to :oac/SekaiShushuDomain)
+    (:foreign-key :rs-jsonnet-ontology/canonicalTargetId))
+
+  (action :rs-jsonnet-ontology/register-source-artifact
+    (:target :rs-jsonnet-ontology/SourceArtifact)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Register a new file or module from the repository as a tracked source artifact."))
+
+  (action :rs-jsonnet-ontology/promote-ast-node
+    (:target :rs-jsonnet-ontology/AstNode)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Promote a parsed AST node to a first-class ontology entity for lineage tracking."))
+
+  (action :rs-jsonnet-ontology/activate-runtime-manager
+    (:target :rs-jsonnet-ontology/RuntimeManager)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Mark a runtime manager instance as active and ready to service evaluation requests."))
+
+  (action :rs-jsonnet-ontology/record-test-result
+    (:target :rs-jsonnet-ontology/TestSuite)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Update the pass/fail counts and coverage ratio for a test suite after a CI run."))
+
+  (action :rs-jsonnet-ontology/link-stdlib-module
+    (:target :rs-jsonnet-ontology/StdlibModule)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Associate a standard library module with an evaluation context for dependency resolution."))
+
+)
