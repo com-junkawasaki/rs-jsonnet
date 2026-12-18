@@ -44,6 +44,8 @@ pub enum Expr {
     BinaryOp(BinaryOp, Box<Expr>, Box<Expr>),
     /// Unary operation
     UnaryOp(UnaryOp, Box<Expr>),
+    /// Error expression (`error expr` in Jsonnet)
+    Error(Box<Expr>),
 }
 
 /// Statement in Jsonnet

@@ -1,0 +1,18 @@
+; Markdown Documentation OaC Manifest for com-junkawasaki/rs-jsonnet
+; Metadata + SHA-256 index only (full-text-held: false, ADR-0093 safe).
+
+(ontology com.junkawasaki.rsjsonnetontology.docs
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:authority "com-junkawasaki/rs-jsonnet")
+  (:imports ["lang/ontology-as-code.kotoba" "west-manifest/docs/process-cycle/ontology/oac/governance-core.kotoba"])
+  (:md-count 1)
+  (:full-text-held false)
+
+  (instance :gov/DocumentationArtifact :md/doc-1
+    (:md/path "README.md")
+    (:md/role :readme)
+    (:md/bytes 7677)
+    (:md/sha256 "46598e3a519d345689b83b762d7247325743ac3e90abd30618ab3527a16dc74a"))
+
+)

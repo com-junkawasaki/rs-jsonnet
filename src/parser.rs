@@ -1,6 +1,6 @@
 //! Parser for Jsonnet AST
 
-use crate::ast::{BinaryOp, Expr, Stmt, StringPart, UnaryOp};
+use crate::ast::{BinaryOp, Expr, StringPart, UnaryOp};
 use crate::error::{JsonnetError, Result};
 use crate::lexer::Token;
 
@@ -44,8 +44,9 @@ impl Parser {
 
         if !matches!(self.current(), Some(Token::Eof)) {
             return Err(JsonnetError::parse_error(
-                0, 0, // TODO: track line/column properly
-                "Unexpected tokens after expression"
+                0,
+                0, // TODO: track line/column properly
+                "Unexpected tokens after expression",
             ));
         }
         Ok(expr)
@@ -70,7 +71,13 @@ impl Parser {
                         self.advance();
                         id
                     }
-                    _ => return Err(JsonnetError::parse_error(0, 0, "Expected variable name after 'local'")),
+                    _ => {
+                        return Err(JsonnetError::parse_error(
+                            0,
+                            0,
+                            "Expected variable name after 'local'",
+                        ))
+                    }
                 };
 
                 self.expect_token(Token::Equal)?;
@@ -223,16 +230,46 @@ impl Parser {
         self.parse_postfix()
     }
 
+    fn unescape_string(s: &str) -> String {
+        let mut out = String::with_capacity(s.len());
+        let mut chars = s.chars();
+        while let Some(ch) = chars.next() {
+            if ch == '\\' {
+                match chars.next() {
+                    Some('n') => out.push('\n'),
+                    Some('r') => out.push('\r'),
+                    Some('t') => out.push('\t'),
+                    Some('\\') => out.push('\\'),
+                    Some('"') => out.push('"'),
+                    Some('\'') => out.push('\''),
+                    Some(other) => {
+                        out.push('\\');
+                        out.push(other);
+                    }
+                    None => out.push('\\'),
+                }
+            } else {
+                out.push(ch);
+            }
+        }
+        out
+    }
+
     /// Parse primary expressions (literals, identifiers, parentheses, objects, arrays)
     fn parse_primary(&mut self) -> Result<Expr> {
         match self.current().cloned() {
+            Some(Token::Error) => {
+                self.advance();
+                let inner = self.parse_expression()?;
+                Ok(Expr::Error(Box::new(inner)))
+            }
             Some(Token::String(s)) => {
                 self.advance();
                 // Check if this string contains interpolation
                 if s.contains("%(") && s.contains(")s") {
                     self.parse_string_interpolation(&s)
                 } else {
-                    Ok(Expr::String(s))
+                    Ok(Expr::String(Self::unescape_string(&s)))
                 }
             }
             Some(Token::Number(n)) => {
@@ -255,7 +292,7 @@ impl Parser {
             Some(Token::LeftBracket) => {
                 self.advance(); // consume '['
                 self.parse_array()
-            },
+            }
             Some(Token::Function) => self.parse_function(),
             Some(Token::LeftParen) => {
                 self.advance(); // consume '('
@@ -286,7 +323,13 @@ impl Parser {
                             self.advance();
                             expr = Expr::FieldAccess(Box::new(expr), field);
                         }
-                        _ => return Err(JsonnetError::parse_error(0, 0, "Expected field name after '.'")),
+                        _ => {
+                            return Err(JsonnetError::parse_error(
+                                0,
+                                0,
+                                "Expected field name after '.'",
+                            ))
+                        }
                     }
                 }
                 Some(Token::LeftParen) => {
@@ -373,7 +416,13 @@ impl Parser {
                     self.advance();
                     name
                 }
-                _ => return Err(JsonnetError::parse_error(0, 0, "Expected variable name after 'for'")),
+                _ => {
+                    return Err(JsonnetError::parse_error(
+                        0,
+                        0,
+                        "Expected variable name after 'for'",
+                    ))
+                }
             };
 
             self.expect_token(Token::In)?;
@@ -408,7 +457,6 @@ impl Parser {
         self.expect_token(Token::RightBracket)?;
         Ok(Expr::Array(elements))
     }
-
 
     /// Parse function definition
     fn parse_function(&mut self) -> Result<Expr> {
@@ -458,7 +506,9 @@ impl Parser {
             if let Some(end) = remaining[start..].find(")s") {
                 let var_part = &remaining[start + 2..start + end];
                 // For now, treat as identifier. In full implementation, this should be parsed as expression
-                parts.push(StringPart::Interpolation(Expr::Identifier(var_part.to_string())));
+                parts.push(StringPart::Interpolation(Expr::Identifier(
+                    var_part.to_string(),
+                )));
                 remaining = &remaining[start + end + 2..];
             } else {
                 // Not a valid interpolation, treat rest as literal
@@ -474,7 +524,7 @@ impl Parser {
 
         if parts.is_empty() {
             // No interpolation found, return as literal string
-            return Ok(Expr::String(s.to_string()));
+            return Ok(Expr::String(Self::unescape_string(s)));
         }
 
         Ok(Expr::StringInterpolation(parts))
@@ -487,7 +537,11 @@ impl Parser {
                 self.advance();
                 Ok(())
             }
-            _ => Err(JsonnetError::parse_error(0, 0, format!("Expected {:?}", expected))),
+            _ => Err(JsonnetError::parse_error(
+                0,
+                0,
+                format!("Expected {:?}", expected),
+            )),
         }
     }
 }

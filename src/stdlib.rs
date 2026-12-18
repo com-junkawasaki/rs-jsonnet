@@ -6,11 +6,19 @@ use serde_json::json;
 
 /// Callback trait for function calling from stdlib
 pub trait FunctionCallback {
-    fn call_function(&mut self, func: JsonnetValue, args: Vec<JsonnetValue>) -> Result<JsonnetValue>;
-    fn call_external_function(&mut self, func: &str, args: Vec<JsonnetValue>) -> Result<JsonnetValue>;
+    fn call_function(
+        &mut self,
+        func: JsonnetValue,
+        args: Vec<JsonnetValue>,
+    ) -> Result<JsonnetValue>;
+    fn call_external_function(
+        &mut self,
+        func: &str,
+        args: Vec<JsonnetValue>,
+    ) -> Result<JsonnetValue>;
 }
 use sha1::Sha1;
-use sha2::{Sha256, Sha512, Digest};
+use sha2::{Digest, Sha256, Sha512};
 use sha3::Sha3_256;
 use std::collections::HashMap;
 
@@ -232,7 +240,9 @@ impl<'a> StdLibWithCallback<'a> {
         let mut result = Vec::new();
         for item in arr {
             // Call func(item) and check if result is truthy
-            let call_result = self.callback.call_function(_func.clone(), vec![item.clone()])?;
+            let call_result = self
+                .callback
+                .call_function(_func.clone(), vec![item.clone()])?;
             if call_result.is_truthy() {
                 result.push(item.clone());
             }
@@ -249,7 +259,9 @@ impl<'a> StdLibWithCallback<'a> {
         let mut result = Vec::new();
         for item in arr {
             // Call func(item) and collect results
-            let call_result = self.callback.call_function(_func.clone(), vec![item.clone()])?;
+            let call_result = self
+                .callback
+                .call_function(_func.clone(), vec![item.clone()])?;
             result.push(call_result);
         }
 
@@ -264,7 +276,9 @@ impl<'a> StdLibWithCallback<'a> {
 
         for item in arr {
             // Call func(accumulator, item)
-            accumulator = self.callback.call_function(_func.clone(), vec![accumulator, item.clone()])?;
+            accumulator = self
+                .callback
+                .call_function(_func.clone(), vec![accumulator, item.clone()])?;
         }
 
         Ok(accumulator)
@@ -278,7 +292,9 @@ impl<'a> StdLibWithCallback<'a> {
 
         for item in arr.iter().rev() {
             // Call func(item, accumulator)
-            accumulator = self.callback.call_function(_func.clone(), vec![item.clone(), accumulator])?;
+            accumulator = self
+                .callback
+                .call_function(_func.clone(), vec![item.clone(), accumulator])?;
         }
 
         Ok(accumulator)
@@ -287,7 +303,9 @@ impl<'a> StdLibWithCallback<'a> {
     // New utility functions
     fn slice(&mut self, args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         if args.len() < 2 {
-            return Err(JsonnetError::invalid_function_call("slice() expects at least 2 arguments".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "slice() expects at least 2 arguments".to_string(),
+            ));
         }
         let start = args[1].as_number()? as usize;
 
@@ -322,17 +340,22 @@ impl<'a> StdLibWithCallback<'a> {
                     Ok(JsonnetValue::string(sliced))
                 }
             }
-            _ => Err(JsonnetError::invalid_function_call("slice() expects array or string as first argument".to_string())),
+            _ => Err(JsonnetError::invalid_function_call(
+                "slice() expects array or string as first argument".to_string(),
+            )),
         }
     }
 
     fn zip(&mut self, args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         if args.is_empty() {
-            return Err(JsonnetError::invalid_function_call("zip() expects at least one argument".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "zip() expects at least one argument".to_string(),
+            ));
         }
 
         // Convert all arguments to arrays
-        let arrays: Result<Vec<Vec<JsonnetValue>>> = args.into_iter()
+        let arrays: Result<Vec<Vec<JsonnetValue>>> = args
+            .into_iter()
             .map(|arg| arg.as_array().cloned())
             .collect();
 
@@ -372,7 +395,11 @@ impl<'a> StdLibWithCallback<'a> {
                 JsonnetValue::Array(arr) => {
                     max_len = max_len.max(arr.len());
                 }
-                _ => return Err(JsonnetError::invalid_function_call("transpose() expects array of arrays".to_string())),
+                _ => {
+                    return Err(JsonnetError::invalid_function_call(
+                        "transpose() expects array of arrays".to_string(),
+                    ))
+                }
             }
         }
 
@@ -407,7 +434,11 @@ impl<'a> StdLibWithCallback<'a> {
             usize::MAX
         };
 
-        fn flatten_recursive(arr: &Vec<JsonnetValue>, current_depth: usize, max_depth: usize) -> Vec<JsonnetValue> {
+        fn flatten_recursive(
+            arr: &Vec<JsonnetValue>,
+            current_depth: usize,
+            max_depth: usize,
+        ) -> Vec<JsonnetValue> {
             let mut result = Vec::new();
             for item in arr {
                 match item {
@@ -481,7 +512,9 @@ impl<'a> StdLibWithCallback<'a> {
         let size = args[1].as_number()? as usize;
 
         if size == 0 {
-            return Err(JsonnetError::invalid_function_call("chunk() size must be positive".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "chunk() size must be positive".to_string(),
+            ));
         }
 
         let mut result = Vec::new();
@@ -520,9 +553,8 @@ impl<'a> StdLibWithCallback<'a> {
 
         for arg in &args[1..] {
             let other = arg.as_array()?;
-            let other_set: std::collections::HashSet<String> = other.iter()
-                .map(|v| format!("{:?}", v))
-                .collect();
+            let other_set: std::collections::HashSet<String> =
+                other.iter().map(|v| format!("{:?}", v)).collect();
 
             result.retain(|item| !other_set.contains(&format!("{:?}", item)));
         }
@@ -540,9 +572,8 @@ impl<'a> StdLibWithCallback<'a> {
 
         for arg in &args[1..] {
             let other = arg.as_array()?;
-            let other_set: std::collections::HashSet<String> = other.iter()
-                .map(|v| format!("{:?}", v))
-                .collect();
+            let other_set: std::collections::HashSet<String> =
+                other.iter().map(|v| format!("{:?}", v)).collect();
 
             result.retain(|item| other_set.contains(&format!("{:?}", item)));
         }
@@ -555,18 +586,21 @@ impl<'a> StdLibWithCallback<'a> {
         let a = args[0].as_array()?;
         let b = args[1].as_array()?;
 
-        let a_set: std::collections::HashSet<String> = a.iter()
-            .map(|v| format!("{:?}", v))
-            .collect();
-        let b_set: std::collections::HashSet<String> = b.iter()
-            .map(|v| format!("{:?}", v))
-            .collect();
+        let a_set: std::collections::HashSet<String> =
+            a.iter().map(|v| format!("{:?}", v)).collect();
+        let b_set: std::collections::HashSet<String> =
+            b.iter().map(|v| format!("{:?}", v)).collect();
 
-        let symmetric_diff: std::collections::HashSet<_> = a_set.symmetric_difference(&b_set).cloned().collect();
+        let symmetric_diff: std::collections::HashSet<_> =
+            a_set.symmetric_difference(&b_set).cloned().collect();
 
-        let result: Vec<JsonnetValue> = a.iter()
+        let result: Vec<JsonnetValue> = a
+            .iter()
             .filter(|item| symmetric_diff.contains(&format!("{:?}", item)))
-            .chain(b.iter().filter(|item| symmetric_diff.contains(&format!("{:?}", item))))
+            .chain(
+                b.iter()
+                    .filter(|item| symmetric_diff.contains(&format!("{:?}", item))),
+            )
             .cloned()
             .collect();
 
@@ -578,9 +612,8 @@ impl<'a> StdLibWithCallback<'a> {
         let a = args[0].as_array()?;
         let b = args[1].as_array()?;
 
-        let b_set: std::collections::HashSet<String> = b.iter()
-            .map(|v| format!("{:?}", v))
-            .collect();
+        let b_set: std::collections::HashSet<String> =
+            b.iter().map(|v| format!("{:?}", v)).collect();
 
         let is_subset = a.iter().all(|item| b_set.contains(&format!("{:?}", item)));
 
@@ -592,9 +625,8 @@ impl<'a> StdLibWithCallback<'a> {
         let a = args[0].as_array()?;
         let b = args[1].as_array()?;
 
-        let a_set: std::collections::HashSet<String> = a.iter()
-            .map(|v| format!("{:?}", v))
-            .collect();
+        let a_set: std::collections::HashSet<String> =
+            a.iter().map(|v| format!("{:?}", v)).collect();
 
         let is_superset = b.iter().all(|item| a_set.contains(&format!("{:?}", item)));
 
@@ -606,12 +638,10 @@ impl<'a> StdLibWithCallback<'a> {
         let a = args[0].as_array()?;
         let b = args[1].as_array()?;
 
-        let a_set: std::collections::HashSet<String> = a.iter()
-            .map(|v| format!("{:?}", v))
-            .collect();
-        let b_set: std::collections::HashSet<String> = b.iter()
-            .map(|v| format!("{:?}", v))
-            .collect();
+        let a_set: std::collections::HashSet<String> =
+            a.iter().map(|v| format!("{:?}", v)).collect();
+        let b_set: std::collections::HashSet<String> =
+            b.iter().map(|v| format!("{:?}", v)).collect();
 
         let is_disjoint = a_set.intersection(&b_set).count() == 0;
 
@@ -652,9 +682,7 @@ impl<'a> StdLibWithCallback<'a> {
         }
 
         let products = cartesian_product(&vec_arrays);
-        let result: Vec<JsonnetValue> = products.into_iter()
-            .map(|combo| JsonnetValue::array(combo))
-            .collect();
+        let result: Vec<JsonnetValue> = products.into_iter().map(JsonnetValue::array).collect();
 
         Ok(JsonnetValue::array(result))
     }
@@ -680,7 +708,9 @@ impl<'a> StdLibWithCallback<'a> {
         let b = args[1].as_array()?;
 
         if a.len() != b.len() {
-            return Err(JsonnetError::invalid_function_call("dot() arrays must have same length".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "dot() arrays must have same length".to_string(),
+            ));
         }
 
         let mut sum = 0.0;
@@ -735,7 +765,9 @@ impl<'a> StdLibWithCallback<'a> {
         let b = args[1].as_array()?;
 
         if a.len() != b.len() {
-            return Err(JsonnetError::invalid_function_call("distance() arrays must have same length".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "distance() arrays must have same length".to_string(),
+            ));
         }
 
         let mut sum_squares = 0.0;
@@ -753,7 +785,9 @@ impl<'a> StdLibWithCallback<'a> {
         let b = args[1].as_array()?;
 
         if a.len() != b.len() {
-            return Err(JsonnetError::invalid_function_call("angle() arrays must have same length".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "angle() arrays must have same length".to_string(),
+            ));
         }
 
         // Calculate dot product directly
@@ -782,7 +816,7 @@ impl<'a> StdLibWithCallback<'a> {
         }
 
         let cos_theta = dot_product / (norm_a * norm_b);
-        let cos_theta = cos_theta.max(-1.0).min(1.0); // Clamp to avoid floating point errors
+        let cos_theta = cos_theta.clamp(-1.0, 1.0); // Clamp to avoid floating point errors
 
         Ok(JsonnetValue::number(cos_theta.acos()))
     }
@@ -793,7 +827,9 @@ impl<'a> StdLibWithCallback<'a> {
         let angle = args[1].as_number()?;
 
         if point.len() != 2 {
-            return Err(JsonnetError::invalid_function_call("rotate() point must be 2D".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "rotate() point must be 2D".to_string(),
+            ));
         }
 
         let center = if args.len() > 2 {
@@ -803,7 +839,9 @@ impl<'a> StdLibWithCallback<'a> {
         };
 
         if center.len() != 2 {
-            return Err(JsonnetError::invalid_function_call("rotate() center must be 2D".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "rotate() center must be 2D".to_string(),
+            ));
         }
 
         let x = point[0].as_number()? - center[0].as_number()?;
@@ -815,7 +853,10 @@ impl<'a> StdLibWithCallback<'a> {
         let new_x = x * cos_a - y * sin_a + center[0].as_number()?;
         let new_y = x * sin_a + y * cos_a + center[1].as_number()?;
 
-        Ok(JsonnetValue::array(vec![JsonnetValue::number(new_x), JsonnetValue::number(new_y)]))
+        Ok(JsonnetValue::array(vec![
+            JsonnetValue::number(new_x),
+            JsonnetValue::number(new_y),
+        ]))
     }
 
     fn scale(&mut self, args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
@@ -824,7 +865,9 @@ impl<'a> StdLibWithCallback<'a> {
         let factor = args[1].as_number()?;
 
         if point.len() != 2 {
-            return Err(JsonnetError::invalid_function_call("scale() point must be 2D".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "scale() point must be 2D".to_string(),
+            ));
         }
 
         let center = if args.len() > 2 {
@@ -834,7 +877,9 @@ impl<'a> StdLibWithCallback<'a> {
         };
 
         if center.len() != 2 {
-            return Err(JsonnetError::invalid_function_call("scale() center must be 2D".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "scale() center must be 2D".to_string(),
+            ));
         }
 
         let x = point[0].as_number()? - center[0].as_number()?;
@@ -843,7 +888,10 @@ impl<'a> StdLibWithCallback<'a> {
         let new_x = x * factor + center[0].as_number()?;
         let new_y = y * factor + center[1].as_number()?;
 
-        Ok(JsonnetValue::array(vec![JsonnetValue::number(new_x), JsonnetValue::number(new_y)]))
+        Ok(JsonnetValue::array(vec![
+            JsonnetValue::number(new_x),
+            JsonnetValue::number(new_y),
+        ]))
     }
 
     fn translate(&mut self, args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
@@ -852,13 +900,18 @@ impl<'a> StdLibWithCallback<'a> {
         let offset = args[1].as_array()?;
 
         if point.len() != 2 || offset.len() != 2 {
-            return Err(JsonnetError::invalid_function_call("translate() requires 2D point and offset".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "translate() requires 2D point and offset".to_string(),
+            ));
         }
 
         let new_x = point[0].as_number()? + offset[0].as_number()?;
         let new_y = point[1].as_number()? + offset[1].as_number()?;
 
-        Ok(JsonnetValue::array(vec![JsonnetValue::number(new_x), JsonnetValue::number(new_y)]))
+        Ok(JsonnetValue::array(vec![
+            JsonnetValue::number(new_x),
+            JsonnetValue::number(new_y),
+        ]))
     }
 
     fn reflect(&mut self, args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
@@ -867,7 +920,9 @@ impl<'a> StdLibWithCallback<'a> {
         let axis = args[1].as_number()?; // angle of reflection axis in radians
 
         if point.len() != 2 {
-            return Err(JsonnetError::invalid_function_call("reflect() point must be 2D".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "reflect() point must be 2D".to_string(),
+            ));
         }
 
         let x = point[0].as_number()?;
@@ -879,7 +934,10 @@ impl<'a> StdLibWithCallback<'a> {
         let new_x = x * cos_2a + y * sin_2a;
         let new_y = x * sin_2a - y * cos_2a;
 
-        Ok(JsonnetValue::array(vec![JsonnetValue::number(new_x), JsonnetValue::number(new_y)]))
+        Ok(JsonnetValue::array(vec![
+            JsonnetValue::number(new_x),
+            JsonnetValue::number(new_y),
+        ]))
     }
 
     fn affine(&mut self, args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
@@ -888,11 +946,15 @@ impl<'a> StdLibWithCallback<'a> {
         let matrix = args[1].as_array()?;
 
         if point.len() != 2 {
-            return Err(JsonnetError::invalid_function_call("affine() point must be 2D".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "affine() point must be 2D".to_string(),
+            ));
         }
 
         if matrix.len() != 6 {
-            return Err(JsonnetError::invalid_function_call("affine() matrix must be 6 elements [a,b,c,d,e,f]".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "affine() matrix must be 6 elements [a,b,c,d,e,f]".to_string(),
+            ));
         }
 
         let x = point[0].as_number()?;
@@ -908,7 +970,10 @@ impl<'a> StdLibWithCallback<'a> {
         let new_x = a * x + b * y + e;
         let new_y = c * x + d * y + f;
 
-        Ok(JsonnetValue::array(vec![JsonnetValue::number(new_x), JsonnetValue::number(new_y)]))
+        Ok(JsonnetValue::array(vec![
+            JsonnetValue::number(new_x),
+            JsonnetValue::number(new_y),
+        ]))
     }
 
     fn split_limit(&mut self, args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
@@ -928,20 +993,26 @@ impl<'a> StdLibWithCallback<'a> {
         if parts.len() > limit {
             // Join the remaining parts
             let remaining = parts.split_off(limit);
-            parts.push(&s[(s.len() - remaining.join(&sep).len())..]);
+            parts.push(&s[(s.len() - remaining.join(sep).len())..]);
         }
 
-        let result: Vec<JsonnetValue> = parts.into_iter().map(|s| JsonnetValue::string(s.to_string())).collect();
+        let result: Vec<JsonnetValue> = parts
+            .into_iter()
+            .map(|s| JsonnetValue::string(s.to_string()))
+            .collect();
         Ok(JsonnetValue::array(result))
     }
 
     fn join_variadic(&mut self, args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         if args.is_empty() {
-            return Err(JsonnetError::invalid_function_call("join() expects at least one argument".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "join() expects at least one argument".to_string(),
+            ));
         }
 
         let sep = args[0].as_string()?;
-        let arrays: Result<Vec<Vec<JsonnetValue>>> = args[1..].iter()
+        let arrays: Result<Vec<Vec<JsonnetValue>>> = args[1..]
+            .iter()
             .map(|arg| arg.as_array().cloned())
             .collect();
 
@@ -950,7 +1021,7 @@ impl<'a> StdLibWithCallback<'a> {
 
         for (i, arr) in arrays.iter().enumerate() {
             if i > 0 && !sep.is_empty() {
-                result.push(JsonnetValue::string(sep.clone()));
+                result.push(JsonnetValue::string(sep));
             }
             result.extend(arr.iter().cloned());
         }
@@ -964,7 +1035,7 @@ impl<'a> StdLibWithCallback<'a> {
         let old = args[1].as_string()?;
         let new = args[2].as_string()?;
 
-        let result = s.replace(&old, &new);
+        let result = s.replace(old, new);
         Ok(JsonnetValue::string(result))
     }
 
@@ -974,7 +1045,7 @@ impl<'a> StdLibWithCallback<'a> {
         match &args[0] {
             JsonnetValue::Array(arr) => {
                 // Simple linear search with string comparison
-                let target = format!("{:?}", &args[1]);
+                let target = format!("{:?}", args[1]);
                 for item in arr {
                     if format!("{:?}", item) == target {
                         return Ok(JsonnetValue::boolean(true));
@@ -984,37 +1055,43 @@ impl<'a> StdLibWithCallback<'a> {
             }
             JsonnetValue::String(s) => {
                 let substr = args[1].as_string()?;
-                Ok(JsonnetValue::boolean(s.contains(&substr)))
+                Ok(JsonnetValue::boolean(s.contains(substr)))
             }
             JsonnetValue::Object(obj) => {
                 let key = args[1].as_string()?;
-                Ok(JsonnetValue::boolean(obj.contains_key(&*key)))
+                Ok(JsonnetValue::boolean(obj.contains_key(key)))
             }
-            _ => Err(JsonnetError::invalid_function_call("contains() expects array, string, or object".to_string())),
+            _ => Err(JsonnetError::invalid_function_call(
+                "contains() expects array, string, or object".to_string(),
+            )),
         }
     }
 
     // Placeholder implementations for functions requiring function callbacks
     fn sort_by(&mut self, _args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
-        Err(JsonnetError::runtime_error("sortBy() requires function calling mechanism - placeholder implementation".to_string()))
+        Err(JsonnetError::runtime_error(
+            "sortBy() requires function calling mechanism - placeholder implementation".to_string(),
+        ))
     }
 
     fn group_by(&mut self, _args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
-        Err(JsonnetError::runtime_error("groupBy() requires function calling mechanism - placeholder implementation".to_string()))
+        Err(JsonnetError::runtime_error(
+            "groupBy() requires function calling mechanism - placeholder implementation"
+                .to_string(),
+        ))
     }
 
     fn partition(&mut self, _args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
-        Err(JsonnetError::runtime_error("partition() requires function calling mechanism - placeholder implementation".to_string()))
+        Err(JsonnetError::runtime_error(
+            "partition() requires function calling mechanism - placeholder implementation"
+                .to_string(),
+        ))
     }
 }
 
 impl StdLib {
     /// Dispatches a standard library function call.
-    pub fn dispatch(
-        &self,
-        func_name: &str,
-        args: &[JsonnetValue],
-    ) -> Result<JsonnetValue> {
+    pub fn dispatch(&self, func_name: &str, args: &[JsonnetValue]) -> Result<JsonnetValue> {
         match func_name {
             // AI Functions (Stubbed)
             "ai.httpGet" => Ok(JsonnetValue::string("ai.httpGet stub")),
@@ -1040,8 +1117,10 @@ impl StdLib {
             "std.extVar" => self.std_ext_var(args.to_vec()),
             "std.manifestJson" => self.std_manifest_json(args.to_vec()),
             // ... existing code ...
-
-            _ => Err(JsonnetError::runtime_error(format!("Unknown std function: {}", func_name))),
+            _ => Err(JsonnetError::runtime_error(format!(
+                "Unknown std function: {}",
+                func_name
+            ))),
         }
     }
 
@@ -1207,7 +1286,9 @@ impl StdLib {
                 if indent > 0 {
                     Ok(JsonnetValue::string(json_str))
                 } else {
-                    Ok(JsonnetValue::string(serde_json::to_string(&value).unwrap_or_default()))
+                    Ok(JsonnetValue::string(
+                        serde_json::to_string(&value).unwrap_or_default(),
+                    ))
                 }
             }
             Err(_) => Err(JsonnetError::runtime_error("Failed to serialize to JSON")),
@@ -1221,7 +1302,9 @@ impl StdLib {
             JsonnetValue::Array(arr) => Ok(JsonnetValue::number(arr.len() as f64)),
             JsonnetValue::String(s) => Ok(JsonnetValue::number(s.chars().count() as f64)),
             JsonnetValue::Object(obj) => Ok(JsonnetValue::number(obj.len() as f64)),
-            _ => Err(JsonnetError::type_error("length() requires array, string, or object")),
+            _ => Err(JsonnetError::type_error(
+                "length() requires array, string, or object",
+            )),
         }
     }
 
@@ -1240,7 +1323,7 @@ impl StdLib {
         let mut result = String::new();
         for (i, item) in arr.iter().enumerate() {
             if i > 0 {
-                result.push_str(&sep);
+                result.push_str(sep);
             }
             result.push_str(&item.to_string());
         }
@@ -1271,7 +1354,8 @@ impl StdLib {
         let s = args[0].as_string()?;
         let sep = args[1].as_string()?;
 
-        let parts: Vec<JsonnetValue> = s.split(&sep)
+        let parts: Vec<JsonnetValue> = s
+            .split(&sep)
             .map(|part| JsonnetValue::string(part.to_string()))
             .collect();
 
@@ -1284,7 +1368,7 @@ impl StdLib {
         let s = args[0].as_string()?;
         let prefix = args[1].as_string()?;
 
-        Ok(JsonnetValue::boolean(s.starts_with(&prefix)))
+        Ok(JsonnetValue::boolean(s.starts_with(prefix)))
     }
 
     /// std.endsWith(str, suffix) - checks if string ends with suffix
@@ -1301,7 +1385,8 @@ impl StdLib {
         Self::check_args(&args, 1, "stringChars")?;
         let s = args[0].as_string()?;
 
-        let chars: Vec<JsonnetValue> = s.chars()
+        let chars: Vec<JsonnetValue> = s
+            .chars()
             .map(|c| JsonnetValue::string(c.to_string()))
             .collect();
 
@@ -1339,10 +1424,7 @@ impl StdLib {
 
         let mut result = Vec::new();
         for (i, item) in arr.iter().enumerate() {
-            let pair = JsonnetValue::array(vec![
-                JsonnetValue::number(i as f64),
-                item.clone()
-            ]);
+            let pair = JsonnetValue::array(vec![JsonnetValue::number(i as f64), item.clone()]);
             result.push(pair);
         }
 
@@ -1388,7 +1470,7 @@ impl StdLib {
         let mut positions = Vec::new();
         let mut start = 0;
 
-        while let Some(pos) = s[start..].find(&pat) {
+        while let Some(pos) = s[start..].find(pat) {
             positions.push(JsonnetValue::number((start + pos) as f64));
             start += pos + pat.len();
             if start >= s.len() {
@@ -1417,7 +1499,9 @@ impl StdLib {
                 }
                 Ok(JsonnetValue::array(result))
             }
-            _ => Err(JsonnetError::type_error("repeat expects string or array as first argument")),
+            _ => Err(JsonnetError::type_error(
+                "repeat expects string or array as first argument",
+            )),
         }
     }
 
@@ -1459,7 +1543,9 @@ impl StdLib {
 
         let mut result = Vec::new();
         for item_a in a {
-            if b.iter().any(|item_b| item_a.equals(item_b)) && !result.iter().any(|item_r| item_a.equals(item_r)) {
+            if b.iter().any(|item_b| item_a.equals(item_b))
+                && !result.iter().any(|item_r| item_a.equals(item_r))
+            {
                 result.push(item_a.clone());
             }
         }
@@ -1525,6 +1611,7 @@ impl StdLib {
     }
 
     /// std.filter(func, arr) - filters array using predicate function
+    #[allow(dead_code)]
     fn filter(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         Self::check_args(&args, 2, "filter")?;
         let _func = &args[0];
@@ -1535,6 +1622,7 @@ impl StdLib {
     }
 
     /// std.map(func, arr) - maps function over array
+    #[allow(dead_code)]
     fn map(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         Self::check_args(&args, 2, "map")?;
         let _func = &args[0];
@@ -1545,6 +1633,7 @@ impl StdLib {
     }
 
     /// std.foldl(func, arr, init) - left fold
+    #[allow(dead_code)]
     fn foldl(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         Self::check_args(&args, 3, "foldl")?;
         let _func = &args[0];
@@ -1555,6 +1644,7 @@ impl StdLib {
     }
 
     /// std.foldr(func, arr, init) - right fold
+    #[allow(dead_code)]
     fn foldr(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         Self::check_args(&args, 3, "foldr")?;
         let _func = &args[0];
@@ -1572,8 +1662,6 @@ impl StdLib {
         Ok(JsonnetValue::array(arr))
     }
 
-
-
     /// std.contains(arr, elem) - checks if array contains element
     fn contains(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         Self::check_args(&args, 2, "contains")?;
@@ -1581,9 +1669,6 @@ impl StdLib {
         let contains = arr.iter().any(|item| item.equals(&args[1]));
         Ok(JsonnetValue::boolean(contains))
     }
-
-
-
 
     /// std.char(n) - returns character for codepoint
     fn char_fn(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
@@ -1605,7 +1690,6 @@ impl StdLib {
         }
     }
 
-
     /// std.parseInt(str) - parses string as integer
     fn parse_int(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         Self::check_args(&args, 1, "parseInt")?;
@@ -1616,17 +1700,19 @@ impl StdLib {
                 // Beyond this range, precision is lost
                 const MAX_SAFE_INTEGER: f64 = 9007199254740991.0; // 2^53 - 1
                 const MIN_SAFE_INTEGER: f64 = -9007199254740991.0; // -(2^53 - 1)
-                
+
                 if !n.is_finite() {
-                    return Err(JsonnetError::runtime_error("Not an integer: numeric value is not finite"));
-                }
-                
-                if n < MIN_SAFE_INTEGER || n > MAX_SAFE_INTEGER {
                     return Err(JsonnetError::runtime_error(
-                        "Not an integer: numeric value outside safe integer range"
+                        "Not an integer: numeric value is not finite",
                     ));
                 }
-                
+
+                if !(MIN_SAFE_INTEGER..=MAX_SAFE_INTEGER).contains(&n) {
+                    return Err(JsonnetError::runtime_error(
+                        "Not an integer: numeric value outside safe integer range",
+                    ));
+                }
+
                 Ok(JsonnetValue::number(n))
             }
             Err(_) => Err(JsonnetError::runtime_error("Invalid number format")),
@@ -1647,7 +1733,11 @@ impl StdLib {
     fn encode_utf8(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         Self::check_args(&args, 1, "encodeUTF8")?;
         let s = args[0].as_string()?;
-        let bytes: Vec<JsonnetValue> = s.as_bytes().iter().map(|&b| JsonnetValue::number(b as f64)).collect();
+        let bytes: Vec<JsonnetValue> = s
+            .as_bytes()
+            .iter()
+            .map(|&b| JsonnetValue::number(b as f64))
+            .collect();
         Ok(JsonnetValue::array(bytes))
     }
 
@@ -1670,7 +1760,7 @@ impl StdLib {
     fn md5(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         Self::check_args(&args, 1, "md5")?;
         let s = args[0].as_string()?;
-        use md5::{Md5, Digest};
+        use md5::{Digest, Md5};
         let mut hasher = Md5::new();
         hasher.update(s.as_bytes());
         let result = hasher.finalize();
@@ -1681,7 +1771,7 @@ impl StdLib {
     fn base64(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         Self::check_args(&args, 1, "base64")?;
         let s = args[0].as_string()?;
-        use base64::{Engine as _, engine::general_purpose};
+        use base64::{engine::general_purpose, Engine as _};
         let encoded = general_purpose::STANDARD.encode(s.as_bytes());
         Ok(JsonnetValue::string(encoded))
     }
@@ -1690,7 +1780,7 @@ impl StdLib {
     fn base64_decode(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         Self::check_args(&args, 1, "base64Decode")?;
         let s = args[0].as_string()?;
-        use base64::{Engine as _, engine::general_purpose};
+        use base64::{engine::general_purpose, Engine as _};
         match general_purpose::STANDARD.decode(s.as_bytes()) {
             Ok(bytes) => match String::from_utf8(bytes) {
                 Ok(decoded) => Ok(JsonnetValue::string(decoded)),
@@ -1721,12 +1811,17 @@ impl StdLib {
                     Ok(JsonnetValue::string(json))
                 } else {
                     // Replace default 2-space indentation with custom indent
-                    let indented = json.lines()
+                    let indented = json
+                        .lines()
                         .map(|line| {
                             let leading_spaces = line.chars().take_while(|c| *c == ' ').count();
                             if leading_spaces > 0 {
                                 let indent_level = leading_spaces / 2;
-                                format!("{}{}", indent.repeat(indent_level), &line[leading_spaces..])
+                                format!(
+                                    "{}{}",
+                                    indent.repeat(indent_level),
+                                    &line[leading_spaces..]
+                                )
                             } else {
                                 line.to_string()
                             }
@@ -1784,10 +1879,16 @@ impl StdLib {
         }
 
         // Wrap in quotes if the string contains special characters
-        let needs_quotes = s.contains(' ') || s.contains('\t') || s.contains('\n') ||
-                          s.contains(':') || s.contains('#') || s.contains('-') ||
-                          s.starts_with('[') || s.starts_with('{') ||
-                          s.starts_with('"') || s.starts_with('\'');
+        let needs_quotes = s.contains(' ')
+            || s.contains('\t')
+            || s.contains('\n')
+            || s.contains(':')
+            || s.contains('#')
+            || s.contains('-')
+            || s.starts_with('[')
+            || s.starts_with('{')
+            || s.starts_with('"')
+            || s.starts_with('\'');
 
         if needs_quotes {
             Ok(JsonnetValue::string(format!("\"{}\"", escaped)))
@@ -1817,11 +1918,14 @@ impl StdLib {
         Ok(JsonnetValue::string(escaped))
     }
 
-
     fn string_bytes(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         Self::check_args(&args, 1, "stringBytes")?;
         let s = args[0].as_string()?;
-        let bytes: Vec<JsonnetValue> = s.as_bytes().iter().map(|&b| JsonnetValue::number(b as f64)).collect();
+        let bytes: Vec<JsonnetValue> = s
+            .as_bytes()
+            .iter()
+            .map(|&b| JsonnetValue::number(b as f64))
+            .collect();
         Ok(JsonnetValue::array(bytes))
     }
 
@@ -1849,32 +1953,50 @@ impl StdLib {
     // Type checking functions
     fn is_array(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         Self::check_args(&args, 1, "isArray")?;
-        Ok(JsonnetValue::boolean(matches!(args[0], JsonnetValue::Array(_))))
+        Ok(JsonnetValue::boolean(matches!(
+            args[0],
+            JsonnetValue::Array(_)
+        )))
     }
 
     fn is_boolean(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         Self::check_args(&args, 1, "isBoolean")?;
-        Ok(JsonnetValue::boolean(matches!(args[0], JsonnetValue::Boolean(_))))
+        Ok(JsonnetValue::boolean(matches!(
+            args[0],
+            JsonnetValue::Boolean(_)
+        )))
     }
 
     fn is_function(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         Self::check_args(&args, 1, "isFunction")?;
-        Ok(JsonnetValue::boolean(matches!(args[0], JsonnetValue::Function(_))))
+        Ok(JsonnetValue::boolean(matches!(
+            args[0],
+            JsonnetValue::Function(_)
+        )))
     }
 
     fn is_number(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         Self::check_args(&args, 1, "isNumber")?;
-        Ok(JsonnetValue::boolean(matches!(args[0], JsonnetValue::Number(_))))
+        Ok(JsonnetValue::boolean(matches!(
+            args[0],
+            JsonnetValue::Number(_)
+        )))
     }
 
     fn is_object(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         Self::check_args(&args, 1, "isObject")?;
-        Ok(JsonnetValue::boolean(matches!(args[0], JsonnetValue::Object(_))))
+        Ok(JsonnetValue::boolean(matches!(
+            args[0],
+            JsonnetValue::Object(_)
+        )))
     }
 
     fn is_string(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         Self::check_args(&args, 1, "isString")?;
-        Ok(JsonnetValue::boolean(matches!(args[0], JsonnetValue::String(_))))
+        Ok(JsonnetValue::boolean(matches!(
+            args[0],
+            JsonnetValue::String(_)
+        )))
     }
 
     // Array functions
@@ -1898,7 +2020,9 @@ impl StdLib {
                 }
                 Ok(JsonnetValue::array(indices))
             }
-            _ => Err(JsonnetError::runtime_error("find expects array and search value")),
+            _ => Err(JsonnetError::runtime_error(
+                "find expects array and search value",
+            )),
         }
     }
 
@@ -2080,7 +2204,7 @@ impl StdLib {
         // Implement proper Jsonnet sorting
         // Jsonnet sorts by comparing values directly, not by string representation
         let mut sorted = arr.clone();
-        sorted.sort_by(|a, b| Self::compare_values(a, b));
+        sorted.sort_by(Self::compare_values);
 
         Ok(JsonnetValue::array(sorted))
     }
@@ -2102,7 +2226,7 @@ impl StdLib {
             (JsonnetValue::String(_), _) => std::cmp::Ordering::Less,
             (_, JsonnetValue::String(_)) => std::cmp::Ordering::Greater,
             (JsonnetValue::Array(x), JsonnetValue::Array(y)) => {
-                for (_i, (a_item, b_item)) in x.iter().zip(y.iter()).enumerate() {
+                for (a_item, b_item) in x.iter().zip(y.iter()) {
                     let cmp = Self::compare_values(a_item, b_item);
                     if cmp != std::cmp::Ordering::Equal {
                         return cmp;
@@ -2185,7 +2309,7 @@ impl StdLib {
                     if let Some(JsonnetValue::Object(target_obj)) = result.get(key) {
                         let merged = Self::merge_patch(vec![
                             JsonnetValue::object(target_obj.clone()),
-                            JsonnetValue::object(patch_obj.clone())
+                            JsonnetValue::object(patch_obj.clone()),
                         ])?;
                         if let JsonnetValue::Object(merged_obj) = merged {
                             result.insert(key.clone(), JsonnetValue::object(merged_obj));
@@ -2216,7 +2340,8 @@ impl StdLib {
     fn object_fields(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         Self::check_args(&args, 1, "objectFields")?;
         let obj = args[0].as_object()?;
-        let fields: Vec<JsonnetValue> = obj.keys()
+        let fields: Vec<JsonnetValue> = obj
+            .keys()
             .filter(|&k| !k.starts_with('_')) // Filter out hidden fields
             .map(|k| JsonnetValue::string(k.clone()))
             .collect();
@@ -2226,7 +2351,8 @@ impl StdLib {
     fn object_fields_all(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         Self::check_args(&args, 1, "objectFieldsAll")?;
         let obj = args[0].as_object()?;
-        let fields: Vec<JsonnetValue> = obj.keys()
+        let fields: Vec<JsonnetValue> = obj
+            .keys()
             .map(|k| JsonnetValue::string(k.clone()))
             .collect();
         Ok(JsonnetValue::array(fields))
@@ -2236,7 +2362,9 @@ impl StdLib {
         Self::check_args(&args, 2, "objectHas")?;
         let obj = args[0].as_object()?;
         let key = args[1].as_string()?;
-        Ok(JsonnetValue::boolean(obj.contains_key(key) && !key.starts_with('_')))
+        Ok(JsonnetValue::boolean(
+            obj.contains_key(key) && !key.starts_with('_'),
+        ))
     }
 
     fn object_has_all(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
@@ -2249,7 +2377,8 @@ impl StdLib {
     fn object_values(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         Self::check_args(&args, 1, "objectValues")?;
         let obj = args[0].as_object()?;
-        let values: Vec<JsonnetValue> = obj.iter()
+        let values: Vec<JsonnetValue> = obj
+            .iter()
             .filter(|(k, _)| !k.starts_with('_'))
             .map(|(_, v)| v.clone())
             .collect();
@@ -2272,8 +2401,9 @@ impl StdLib {
         match value {
             JsonnetValue::Null => Ok(JsonnetValue::Null),
             JsonnetValue::Array(arr) => {
-                let pruned: Vec<JsonnetValue> = arr.iter()
-                    .map(|item| Self::prune_value(item))
+                let pruned: Vec<JsonnetValue> = arr
+                    .iter()
+                    .map(Self::prune_value)
                     .collect::<Result<Vec<_>>>()?
                     .into_iter()
                     .filter(|item| !matches!(item, JsonnetValue::Null))
@@ -2306,10 +2436,10 @@ impl StdLib {
             if !key.starts_with('_') {
                 // Simple transformation: wrap key-value in array
                 // In full implementation, this would call the function with (key, value)
-                result.insert(key.clone(), JsonnetValue::array(vec![
-                    JsonnetValue::string(key.clone()),
-                    value.clone()
-                ]));
+                result.insert(
+                    key.clone(),
+                    JsonnetValue::array(vec![JsonnetValue::string(key.clone()), value.clone()]),
+                );
             }
         }
 
@@ -2321,7 +2451,8 @@ impl StdLib {
         let obj = args[0].as_object()?;
         let include_hidden = args[1].as_boolean()?;
 
-        let fields: Vec<JsonnetValue> = obj.keys()
+        let fields: Vec<JsonnetValue> = obj
+            .keys()
             .filter(|&k| include_hidden || !k.starts_with('_'))
             .map(|k| JsonnetValue::string(k.clone()))
             .collect();
@@ -2334,7 +2465,8 @@ impl StdLib {
         let obj = args[0].as_object()?;
         let include_hidden = args[1].as_boolean()?;
 
-        let values: Vec<JsonnetValue> = obj.iter()
+        let values: Vec<JsonnetValue> = obj
+            .iter()
             .filter(|(k, _)| include_hidden || !k.starts_with('_'))
             .map(|(_, v)| v.clone())
             .collect();
@@ -2346,7 +2478,9 @@ impl StdLib {
         Self::check_args(&args, 1, "toLower")?;
         match &args[0] {
             JsonnetValue::String(s) => Ok(JsonnetValue::string(s.to_lowercase())),
-            _ => Err(JsonnetError::runtime_error("toLower expects a string argument")),
+            _ => Err(JsonnetError::runtime_error(
+                "toLower expects a string argument",
+            )),
         }
     }
 
@@ -2354,7 +2488,9 @@ impl StdLib {
         Self::check_args(&args, 1, "toUpper")?;
         match &args[0] {
             JsonnetValue::String(s) => Ok(JsonnetValue::string(s.to_uppercase())),
-            _ => Err(JsonnetError::runtime_error("toUpper expects a string argument")),
+            _ => Err(JsonnetError::runtime_error(
+                "toUpper expects a string argument",
+            )),
         }
     }
 
@@ -2362,10 +2498,13 @@ impl StdLib {
         Self::check_args(&args, 1, "trim")?;
         match &args[0] {
             JsonnetValue::String(s) => Ok(JsonnetValue::string(s.trim().to_string())),
-            _ => Err(JsonnetError::runtime_error("trim expects a string argument")),
+            _ => Err(JsonnetError::runtime_error(
+                "trim expects a string argument",
+            )),
         }
     }
 
+    #[allow(dead_code)]
     fn all(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         Self::check_args(&args, 1, "all")?;
         match &args[0] {
@@ -2377,6 +2516,7 @@ impl StdLib {
         }
     }
 
+    #[allow(dead_code)]
     fn any(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         Self::check_args(&args, 1, "any")?;
         match &args[0] {
@@ -2474,7 +2614,9 @@ impl StdLib {
                 lines.push("".to_string()); // Add trailing newline
                 Ok(JsonnetValue::string(lines.join("\n")))
             }
-            _ => Err(JsonnetError::runtime_error("lines expects an array argument")),
+            _ => Err(JsonnetError::runtime_error(
+                "lines expects an array argument",
+            )),
         }
     }
 
@@ -2490,7 +2632,9 @@ impl StdLib {
         let to = to_val.as_string()?.to_string();
 
         if from.is_empty() {
-            return Err(JsonnetError::runtime_error("'from' string must not be zero length"));
+            return Err(JsonnetError::runtime_error(
+                "'from' string must not be zero length",
+            ));
         }
 
         // Simple implementation using Rust's string replace
@@ -2536,19 +2680,6 @@ impl StdLib {
         Ok(JsonnetValue::string(hex::encode(result)))
     }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
     // Phase 4: Advanced Features
 
     // Manifest functions
@@ -2593,7 +2724,10 @@ impl StdLib {
         Self::check_args(&args, 1, "manifestCpp")?;
         // Simplified C++ code generation
         let json_str = serde_json::to_string(&args[0].to_json_value())?;
-        let cpp_str = format!("// Generated C++ code\nconst char* jsonData = R\"json(\n{}\n)json\";", json_str);
+        let cpp_str = format!(
+            "// Generated C++ code\nconst char* jsonData = R\"json(\n{}\n)json\";",
+            json_str
+        );
         Ok(JsonnetValue::string(cpp_str))
     }
 
@@ -2642,10 +2776,14 @@ impl StdLib {
                     xml.push_str(&format!("</{}>", tag));
                     Ok(JsonnetValue::string(xml))
                 } else {
-                    Err(JsonnetError::runtime_error("JsonML array must start with string tag name"))
+                    Err(JsonnetError::runtime_error(
+                        "JsonML array must start with string tag name",
+                    ))
                 }
             }
-            _ => Err(JsonnetError::runtime_error("manifestXmlJsonml expects a JsonML array")),
+            _ => Err(JsonnetError::runtime_error(
+                "manifestXmlJsonml expects a JsonML array",
+            )),
         }
     }
 
@@ -2691,7 +2829,8 @@ impl StdLib {
         let arr = args[0].as_array()?;
         let value_to_remove = &args[1];
 
-        let filtered: Vec<JsonnetValue> = arr.iter()
+        let filtered: Vec<JsonnetValue> = arr
+            .iter()
             .filter(|item| !item.equals(value_to_remove))
             .cloned()
             .collect();
@@ -2803,18 +2942,28 @@ impl StdLib {
         if args.len() != expected {
             return Err(JsonnetError::invalid_function_call(format!(
                 "{}() expects {} arguments, got {}",
-                func_name, expected, args.len()
+                func_name,
+                expected,
+                args.len()
             )));
         }
         Ok(())
     }
 
     /// Helper function to check argument count range
-    fn check_args_range(args: &[JsonnetValue], min: usize, max: usize, func_name: &str) -> Result<()> {
+    fn check_args_range(
+        args: &[JsonnetValue],
+        min: usize,
+        max: usize,
+        func_name: &str,
+    ) -> Result<()> {
         if args.len() < min || args.len() > max {
             return Err(JsonnetError::invalid_function_call(format!(
                 "{}() expects {} to {} arguments, got {}",
-                func_name, min, max, args.len()
+                func_name,
+                min,
+                max,
+                args.len()
             )));
         }
         Ok(())
@@ -2822,9 +2971,47 @@ impl StdLib {
 
     /// Call a standard library function (static method)
     pub fn call_function(name: &str, args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
-        // Simple implementation - just return an error for now
-        // This should dispatch to the appropriate std function
-        Err(JsonnetError::runtime_error(format!("StdLib function '{}' not implemented", name)))
+        match name {
+            "sort" => Self::sort(args),
+            "uniq" => Self::uniq(args),
+            "mergePatch" => Self::merge_patch(args),
+            "manifestIni" => Self::manifest_ini(args),
+            "manifestPython" => Self::manifest_python(args),
+            "manifestCpp" => Self::manifest_cpp(args),
+            "manifestXmlJsonml" => Self::manifest_xml_jsonml(args),
+            "log2" => Self::log2(args),
+            "log10" => Self::log10(args),
+            "log1p" => Self::log1p(args),
+            "expm1" => Self::expm1(args),
+            "remove" => Self::remove(args),
+            "removeAt" => Self::remove_at(args),
+            "flattenArrays" => Self::flatten_arrays(args),
+            "objectKeysValues" => Self::object_keys_values(args),
+            "objectRemoveKey" => Self::object_remove_key(args),
+            "isInteger" => Self::is_integer(args),
+            "isDecimal" => Self::is_decimal(args),
+            "isEven" => Self::is_even(args),
+            "isOdd" => Self::is_odd(args),
+            "product" => JsonnetValue::product(args),
+            "reverse" => Self::reverse(args),
+            "objectFields" => Self::object_fields(args),
+            "format" => Self::format(args),
+            "makeArray" => Self::make_array(args),
+            "manifestJsonEx" => Self::manifest_json_ex(args),
+            "escapeStringYaml" => Self::escape_string_yaml(args),
+            "prune" => Self::prune(args),
+            "mapWithKey" => Self::map_with_key(args),
+            "objectFieldsEx" => Self::object_fields_ex(args),
+            "objectValuesEx" => Self::object_values_ex(args),
+            "all" => JsonnetValue::all(args),
+            "any" => JsonnetValue::any(args),
+            "sum" => JsonnetValue::sum(args),
+            "objectValues" => Self::object_values(args),
+            _ => Err(JsonnetError::runtime_error(format!(
+                "StdLib function '{}' not implemented",
+                name
+            ))),
+        }
     }
 }
 
@@ -2837,9 +3024,8 @@ impl JsonnetValue {
             serde_json::Value::Number(n) => JsonnetValue::number(n.as_f64().unwrap_or(0.0)),
             serde_json::Value::String(s) => JsonnetValue::string(s),
             serde_json::Value::Array(arr) => {
-                let jsonnet_arr: Vec<JsonnetValue> = arr.into_iter()
-                    .map(JsonnetValue::from_json_value)
-                    .collect();
+                let jsonnet_arr: Vec<JsonnetValue> =
+                    arr.into_iter().map(JsonnetValue::from_json_value).collect();
                 JsonnetValue::array(jsonnet_arr)
             }
             serde_json::Value::Object(obj) => {
@@ -2890,18 +3076,23 @@ impl JsonnetValue {
                     Ok(JsonnetValue::string(sliced))
                 }
             }
-            _ => Err(JsonnetError::invalid_function_call("slice() expects array or string as first argument".to_string())),
+            _ => Err(JsonnetError::invalid_function_call(
+                "slice() expects array or string as first argument".to_string(),
+            )),
         }
     }
 
     /// zip(arrays...) - Zip multiple arrays together
     pub fn zip(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         if args.is_empty() {
-            return Err(JsonnetError::invalid_function_call("zip() expects at least one argument".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "zip() expects at least one argument".to_string(),
+            ));
         }
 
         // Convert all arguments to arrays
-        let arrays: Result<Vec<Vec<JsonnetValue>>> = args.into_iter()
+        let arrays: Result<Vec<Vec<JsonnetValue>>> = args
+            .into_iter()
             .map(|arg| arg.as_array().cloned())
             .collect();
 
@@ -2942,7 +3133,11 @@ impl JsonnetValue {
                 JsonnetValue::Array(arr) => {
                     max_len = max_len.max(arr.len());
                 }
-                _ => return Err(JsonnetError::invalid_function_call("transpose() expects array of arrays".to_string())),
+                _ => {
+                    return Err(JsonnetError::invalid_function_call(
+                        "transpose() expects array of arrays".to_string(),
+                    ))
+                }
             }
         }
 
@@ -2978,7 +3173,11 @@ impl JsonnetValue {
             usize::MAX
         };
 
-        fn flatten_recursive(arr: &Vec<JsonnetValue>, current_depth: usize, max_depth: usize) -> Vec<JsonnetValue> {
+        fn flatten_recursive(
+            arr: &Vec<JsonnetValue>,
+            current_depth: usize,
+            max_depth: usize,
+        ) -> Vec<JsonnetValue> {
             let mut result = Vec::new();
             for item in arr {
                 match item {
@@ -3058,21 +3257,29 @@ impl JsonnetValue {
 
         // For now, implement a simple version that assumes the key function returns numbers
         // Full implementation would require function calling callback
-        Err(JsonnetError::runtime_error("sortBy() requires function calling mechanism - placeholder implementation".to_string()))
+        Err(JsonnetError::runtime_error(
+            "sortBy() requires function calling mechanism - placeholder implementation".to_string(),
+        ))
     }
 
     /// groupBy(array, keyFunc) - Group array elements by key function
     pub fn group_by(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         StdLib::check_args(&args, 2, "groupBy")?;
         // Placeholder implementation
-        Err(JsonnetError::runtime_error("groupBy() requires function calling mechanism - placeholder implementation".to_string()))
+        Err(JsonnetError::runtime_error(
+            "groupBy() requires function calling mechanism - placeholder implementation"
+                .to_string(),
+        ))
     }
 
     /// partition(array, predFunc) - Partition array by predicate function
     pub fn partition(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         StdLib::check_args(&args, 2, "partition")?;
         // Placeholder implementation
-        Err(JsonnetError::runtime_error("partition() requires function calling mechanism - placeholder implementation".to_string()))
+        Err(JsonnetError::runtime_error(
+            "partition() requires function calling mechanism - placeholder implementation"
+                .to_string(),
+        ))
     }
 
     /// chunk(array, size) - Split array into chunks of given size
@@ -3082,7 +3289,9 @@ impl JsonnetValue {
         let size = args[1].as_number()? as usize;
 
         if size == 0 {
-            return Err(JsonnetError::invalid_function_call("chunk() size must be positive".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "chunk() size must be positive".to_string(),
+            ));
         }
 
         let mut result = Vec::new();
@@ -3123,9 +3332,8 @@ impl JsonnetValue {
 
         for arg in &args[1..] {
             let other = arg.as_array()?;
-            let other_set: std::collections::HashSet<String> = other.iter()
-                .map(|v| format!("{:?}", v))
-                .collect();
+            let other_set: std::collections::HashSet<String> =
+                other.iter().map(|v| format!("{:?}", v)).collect();
 
             result.retain(|item| !other_set.contains(&format!("{:?}", item)));
         }
@@ -3144,9 +3352,8 @@ impl JsonnetValue {
 
         for arg in &args[1..] {
             let other = arg.as_array()?;
-            let other_set: std::collections::HashSet<String> = other.iter()
-                .map(|v| format!("{:?}", v))
-                .collect();
+            let other_set: std::collections::HashSet<String> =
+                other.iter().map(|v| format!("{:?}", v)).collect();
 
             result.retain(|item| other_set.contains(&format!("{:?}", item)));
         }
@@ -3160,18 +3367,21 @@ impl JsonnetValue {
         let a = args[0].as_array()?;
         let b = args[1].as_array()?;
 
-        let a_set: std::collections::HashSet<String> = a.iter()
-            .map(|v| format!("{:?}", v))
-            .collect();
-        let b_set: std::collections::HashSet<String> = b.iter()
-            .map(|v| format!("{:?}", v))
-            .collect();
+        let a_set: std::collections::HashSet<String> =
+            a.iter().map(|v| format!("{:?}", v)).collect();
+        let b_set: std::collections::HashSet<String> =
+            b.iter().map(|v| format!("{:?}", v)).collect();
 
-        let symmetric_diff: std::collections::HashSet<_> = a_set.symmetric_difference(&b_set).cloned().collect();
+        let symmetric_diff: std::collections::HashSet<_> =
+            a_set.symmetric_difference(&b_set).cloned().collect();
 
-        let mut result: Vec<JsonnetValue> = a.iter()
+        let result: Vec<JsonnetValue> = a
+            .iter()
             .filter(|item| symmetric_diff.contains(&format!("{:?}", item)))
-            .chain(b.iter().filter(|item| symmetric_diff.contains(&format!("{:?}", item))))
+            .chain(
+                b.iter()
+                    .filter(|item| symmetric_diff.contains(&format!("{:?}", item))),
+            )
             .cloned()
             .collect();
 
@@ -3184,9 +3394,8 @@ impl JsonnetValue {
         let a = args[0].as_array()?;
         let b = args[1].as_array()?;
 
-        let b_set: std::collections::HashSet<String> = b.iter()
-            .map(|v| format!("{:?}", v))
-            .collect();
+        let b_set: std::collections::HashSet<String> =
+            b.iter().map(|v| format!("{:?}", v)).collect();
 
         let is_subset = a.iter().all(|item| b_set.contains(&format!("{:?}", item)));
 
@@ -3199,9 +3408,8 @@ impl JsonnetValue {
         let a = args[0].as_array()?;
         let b = args[1].as_array()?;
 
-        let a_set: std::collections::HashSet<String> = a.iter()
-            .map(|v| format!("{:?}", v))
-            .collect();
+        let a_set: std::collections::HashSet<String> =
+            a.iter().map(|v| format!("{:?}", v)).collect();
 
         let is_superset = b.iter().all(|item| a_set.contains(&format!("{:?}", item)));
 
@@ -3214,12 +3422,10 @@ impl JsonnetValue {
         let a = args[0].as_array()?;
         let b = args[1].as_array()?;
 
-        let a_set: std::collections::HashSet<String> = a.iter()
-            .map(|v| format!("{:?}", v))
-            .collect();
-        let b_set: std::collections::HashSet<String> = b.iter()
-            .map(|v| format!("{:?}", v))
-            .collect();
+        let a_set: std::collections::HashSet<String> =
+            a.iter().map(|v| format!("{:?}", v)).collect();
+        let b_set: std::collections::HashSet<String> =
+            b.iter().map(|v| format!("{:?}", v)).collect();
 
         let is_disjoint = a_set.intersection(&b_set).count() == 0;
 
@@ -3261,9 +3467,7 @@ impl JsonnetValue {
         }
 
         let products = cartesian_product(&vec_arrays);
-        let result: Vec<JsonnetValue> = products.into_iter()
-            .map(|combo| JsonnetValue::array(combo))
-            .collect();
+        let result: Vec<JsonnetValue> = products.into_iter().map(JsonnetValue::array).collect();
 
         Ok(JsonnetValue::array(result))
     }
@@ -3291,7 +3495,9 @@ impl JsonnetValue {
         let b = args[1].as_array()?;
 
         if a.len() != b.len() {
-            return Err(JsonnetError::invalid_function_call("dot() arrays must have same length".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "dot() arrays must have same length".to_string(),
+            ));
         }
 
         let mut sum = 0.0;
@@ -3348,7 +3554,9 @@ impl JsonnetValue {
         let b = args[1].as_array()?;
 
         if a.len() != b.len() {
-            return Err(JsonnetError::invalid_function_call("distance() arrays must have same length".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "distance() arrays must have same length".to_string(),
+            ));
         }
 
         let mut sum_squares = 0.0;
@@ -3367,7 +3575,9 @@ impl JsonnetValue {
         let b = args[1].as_array()?;
 
         if a.len() != b.len() {
-            return Err(JsonnetError::invalid_function_call("angle() arrays must have same length".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "angle() arrays must have same length".to_string(),
+            ));
         }
 
         // Calculate dot product directly
@@ -3396,7 +3606,7 @@ impl JsonnetValue {
         }
 
         let cos_theta = dot_product / (norm_a * norm_b);
-        let cos_theta = cos_theta.max(-1.0).min(1.0); // Clamp to avoid floating point errors
+        let cos_theta = cos_theta.clamp(-1.0, 1.0); // Clamp to avoid floating point errors
 
         Ok(JsonnetValue::number(cos_theta.acos()))
     }
@@ -3408,7 +3618,9 @@ impl JsonnetValue {
         let angle = args[1].as_number()?;
 
         if point.len() != 2 {
-            return Err(JsonnetError::invalid_function_call("rotate() point must be 2D".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "rotate() point must be 2D".to_string(),
+            ));
         }
 
         let center = if args.len() > 2 {
@@ -3418,7 +3630,9 @@ impl JsonnetValue {
         };
 
         if center.len() != 2 {
-            return Err(JsonnetError::invalid_function_call("rotate() center must be 2D".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "rotate() center must be 2D".to_string(),
+            ));
         }
 
         let x = point[0].as_number()? - center[0].as_number()?;
@@ -3430,7 +3644,10 @@ impl JsonnetValue {
         let new_x = x * cos_a - y * sin_a + center[0].as_number()?;
         let new_y = x * sin_a + y * cos_a + center[1].as_number()?;
 
-        Ok(JsonnetValue::array(vec![JsonnetValue::number(new_x), JsonnetValue::number(new_y)]))
+        Ok(JsonnetValue::array(vec![
+            JsonnetValue::number(new_x),
+            JsonnetValue::number(new_y),
+        ]))
     }
 
     /// scale(point, factor, [center]) - Scale 2D point
@@ -3440,7 +3657,9 @@ impl JsonnetValue {
         let factor = args[1].as_number()?;
 
         if point.len() != 2 {
-            return Err(JsonnetError::invalid_function_call("scale() point must be 2D".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "scale() point must be 2D".to_string(),
+            ));
         }
 
         let center = if args.len() > 2 {
@@ -3450,7 +3669,9 @@ impl JsonnetValue {
         };
 
         if center.len() != 2 {
-            return Err(JsonnetError::invalid_function_call("scale() center must be 2D".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "scale() center must be 2D".to_string(),
+            ));
         }
 
         let x = point[0].as_number()? - center[0].as_number()?;
@@ -3459,7 +3680,10 @@ impl JsonnetValue {
         let new_x = x * factor + center[0].as_number()?;
         let new_y = y * factor + center[1].as_number()?;
 
-        Ok(JsonnetValue::array(vec![JsonnetValue::number(new_x), JsonnetValue::number(new_y)]))
+        Ok(JsonnetValue::array(vec![
+            JsonnetValue::number(new_x),
+            JsonnetValue::number(new_y),
+        ]))
     }
 
     /// translate(point, offset) - Translate 2D point
@@ -3469,13 +3693,18 @@ impl JsonnetValue {
         let offset = args[1].as_array()?;
 
         if point.len() != 2 || offset.len() != 2 {
-            return Err(JsonnetError::invalid_function_call("translate() requires 2D point and offset".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "translate() requires 2D point and offset".to_string(),
+            ));
         }
 
         let new_x = point[0].as_number()? + offset[0].as_number()?;
         let new_y = point[1].as_number()? + offset[1].as_number()?;
 
-        Ok(JsonnetValue::array(vec![JsonnetValue::number(new_x), JsonnetValue::number(new_y)]))
+        Ok(JsonnetValue::array(vec![
+            JsonnetValue::number(new_x),
+            JsonnetValue::number(new_y),
+        ]))
     }
 
     /// reflect(point, axis) - Reflect 2D point over axis
@@ -3485,7 +3714,9 @@ impl JsonnetValue {
         let axis = args[1].as_number()?; // angle of reflection axis in radians
 
         if point.len() != 2 {
-            return Err(JsonnetError::invalid_function_call("reflect() point must be 2D".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "reflect() point must be 2D".to_string(),
+            ));
         }
 
         let x = point[0].as_number()?;
@@ -3497,7 +3728,10 @@ impl JsonnetValue {
         let new_x = x * cos_2a + y * sin_2a;
         let new_y = x * sin_2a - y * cos_2a;
 
-        Ok(JsonnetValue::array(vec![JsonnetValue::number(new_x), JsonnetValue::number(new_y)]))
+        Ok(JsonnetValue::array(vec![
+            JsonnetValue::number(new_x),
+            JsonnetValue::number(new_y),
+        ]))
     }
 
     /// affine(point, matrix) - Apply affine transformation
@@ -3507,11 +3741,15 @@ impl JsonnetValue {
         let matrix = args[1].as_array()?;
 
         if point.len() != 2 {
-            return Err(JsonnetError::invalid_function_call("affine() point must be 2D".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "affine() point must be 2D".to_string(),
+            ));
         }
 
         if matrix.len() != 6 {
-            return Err(JsonnetError::invalid_function_call("affine() matrix must be 6 elements [a,b,c,d,e,f]".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "affine() matrix must be 6 elements [a,b,c,d,e,f]".to_string(),
+            ));
         }
 
         let x = point[0].as_number()?;
@@ -3527,7 +3765,10 @@ impl JsonnetValue {
         let new_x = a * x + b * y + e;
         let new_y = c * x + d * y + f;
 
-        Ok(JsonnetValue::array(vec![JsonnetValue::number(new_x), JsonnetValue::number(new_y)]))
+        Ok(JsonnetValue::array(vec![
+            JsonnetValue::number(new_x),
+            JsonnetValue::number(new_y),
+        ]))
     }
 
     /// splitLimit(string, sep, limit) - Split string with limit
@@ -3548,21 +3789,27 @@ impl JsonnetValue {
         if parts.len() > limit {
             // Join the remaining parts
             let remaining = parts.split_off(limit);
-            parts.push(&s[(s.len() - remaining.join(&sep).len())..]);
+            parts.push(&s[(s.len() - remaining.join(sep).len())..]);
         }
 
-        let result: Vec<JsonnetValue> = parts.into_iter().map(|s| JsonnetValue::string(s.to_string())).collect();
+        let result: Vec<JsonnetValue> = parts
+            .into_iter()
+            .map(|s| JsonnetValue::string(s.to_string()))
+            .collect();
         Ok(JsonnetValue::array(result))
     }
 
     /// join(sep, arrays...) - Join arrays with separator (variadic version)
     pub fn join_variadic(args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
         if args.is_empty() {
-            return Err(JsonnetError::invalid_function_call("join() expects at least one argument".to_string()));
+            return Err(JsonnetError::invalid_function_call(
+                "join() expects at least one argument".to_string(),
+            ));
         }
 
         let sep = args[0].as_string()?;
-        let arrays: Result<Vec<Vec<JsonnetValue>>> = args[1..].iter()
+        let arrays: Result<Vec<Vec<JsonnetValue>>> = args[1..]
+            .iter()
             .map(|arg| arg.as_array().cloned())
             .collect();
 
@@ -3571,7 +3818,7 @@ impl JsonnetValue {
 
         for (i, arr) in arrays.iter().enumerate() {
             if i > 0 && !sep.is_empty() {
-                result.push(JsonnetValue::string(sep.clone()));
+                result.push(JsonnetValue::string(sep));
             }
             result.extend(arr.iter().cloned());
         }
@@ -3586,7 +3833,7 @@ impl JsonnetValue {
         let old = args[1].as_string()?;
         let new = args[2].as_string()?;
 
-        let result = s.replace(&old, &new);
+        let result = s.replace(old, new);
         Ok(JsonnetValue::string(result))
     }
 
@@ -3597,7 +3844,7 @@ impl JsonnetValue {
         match &args[0] {
             JsonnetValue::Array(arr) => {
                 // Simple linear search with string comparison
-                let target = format!("{:?}", &args[1]);
+                let target = format!("{:?}", args[1]);
                 for item in arr {
                     if format!("{:?}", item) == target {
                         return Ok(JsonnetValue::boolean(true));
@@ -3607,13 +3854,15 @@ impl JsonnetValue {
             }
             JsonnetValue::String(s) => {
                 let substr = args[1].as_string()?;
-                Ok(JsonnetValue::boolean(s.contains(&substr)))
+                Ok(JsonnetValue::boolean(s.contains(substr)))
             }
             JsonnetValue::Object(obj) => {
                 let key = args[1].as_string()?;
-                Ok(JsonnetValue::boolean(obj.contains_key(&*key)))
+                Ok(JsonnetValue::boolean(obj.contains_key(key)))
             }
-            _ => Err(JsonnetError::invalid_function_call("contains() expects array, string, or object".to_string())),
+            _ => Err(JsonnetError::invalid_function_call(
+                "contains() expects array, string, or object".to_string(),
+            )),
         }
     }
 
@@ -3805,5 +4054,4 @@ impl JsonnetValue {
         });
         Ok(JsonnetValue::from_json_value(result))
     }
-
 }

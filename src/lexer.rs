@@ -130,6 +130,7 @@ impl Lexer {
     }
 
     /// Peek at the next character
+    #[allow(dead_code)]
     fn peek(&self) -> Option<char> {
         let mut chars = self.source[self.position..].chars();
         chars.next();
@@ -200,7 +201,7 @@ impl Lexer {
                 '0'..='9' => {
                     let start = self.position;
                     while let Some(ch) = self.current() {
-                        if ch.is_digit(10) || ch == '.' || ch == 'e' || ch == 'E' {
+                        if ch.is_ascii_digit() || ch == '.' || ch == 'e' || ch == 'E' {
                             self.advance();
                         } else {
                             break;
@@ -208,11 +209,40 @@ impl Lexer {
                     }
                     let num_str = &self.source[start..self.position];
                     let num = num_str.parse().map_err(|_| {
-                        JsonnetError::parse_error(self.line, self.column, format!("Invalid number: {}", num_str))
+                        JsonnetError::parse_error(
+                            self.line,
+                            self.column,
+                            format!("Invalid number: {}", num_str),
+                        )
                     })?;
                     tokens.push(Token::Number(num));
                 }
                 // String literals
+                '\'' => {
+                    self.advance();
+                    let start = self.position;
+                    while let Some(ch) = self.current() {
+                        if ch == '\'' {
+                            break;
+                        }
+                        if ch == '\\' {
+                            self.advance(); // Skip escape character
+                        }
+                        self.advance();
+                    }
+                    if let Some('\'') = self.current() {
+                        let end = self.position;
+                        self.advance();
+                        let string = &self.source[start..end];
+                        tokens.push(Token::String(string.to_string()));
+                    } else {
+                        return Err(JsonnetError::parse_error(
+                            self.line,
+                            self.column,
+                            "Unterminated string",
+                        ));
+                    }
+                }
                 '"' => {
                     self.advance();
                     let start = self.position;
@@ -231,7 +261,11 @@ impl Lexer {
                         let string = &self.source[start..end];
                         tokens.push(Token::String(string.to_string()));
                     } else {
-                        return Err(JsonnetError::parse_error(self.line, self.column, "Unterminated string"));
+                        return Err(JsonnetError::parse_error(
+                            self.line,
+                            self.column,
+                            "Unterminated string",
+                        ));
                     }
                 }
                 // Operators and punctuation
@@ -336,7 +370,11 @@ impl Lexer {
                         tokens.push(Token::And);
                         self.advance_by("&&");
                     } else {
-                        return Err(JsonnetError::parse_error(self.line, self.column, "Unexpected character: &"));
+                        return Err(JsonnetError::parse_error(
+                            self.line,
+                            self.column,
+                            "Unexpected character: &",
+                        ));
                     }
                 }
                 '|' => {
@@ -344,11 +382,19 @@ impl Lexer {
                         tokens.push(Token::Or);
                         self.advance_by("||");
                     } else {
-                        return Err(JsonnetError::parse_error(self.line, self.column, "Unexpected character: |"));
+                        return Err(JsonnetError::parse_error(
+                            self.line,
+                            self.column,
+                            "Unexpected character: |",
+                        ));
                     }
                 }
                 _ => {
-                    return Err(JsonnetError::parse_error(self.line, self.column, format!("Unexpected character: {}", ch)));
+                    return Err(JsonnetError::parse_error(
+                        self.line,
+                        self.column,
+                        format!("Unexpected character: {}", ch),
+                    ));
                 }
             }
         }

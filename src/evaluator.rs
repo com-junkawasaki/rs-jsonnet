@@ -70,8 +70,18 @@ impl Evaluator {
     }
 
     /// Evaluate a Jsonnet file (effects: filename handling)
-    pub fn evaluate_file(&mut self, source: &str, _filename: &str) -> Result<JsonnetValue> {
-        self.evaluate(source)
+    pub fn evaluate_file(&mut self, source: &str, filename: &str) -> Result<JsonnetValue> {
+        self.evaluate(source).map_err(|e| match e {
+            JsonnetError::RuntimeError { message } => {
+                JsonnetError::runtime_error(format!("{}: {}", filename, message))
+            }
+            JsonnetError::ParseError {
+                line,
+                column,
+                message,
+            } => JsonnetError::parse_error(line, column, format!("{}: {}", filename, message)),
+            other => other,
+        })
     }
 
     /// Evaluate a file from disk (effects: file I/O)
@@ -94,10 +104,8 @@ impl Evaluator {
 
     /// Update the pure evaluator with current configuration
     fn update_pure_evaluator(&mut self) {
-        self.pure_evaluator = PureEvaluator::with_config(
-            self.tla_args.clone(),
-            self.ext_vars.clone(),
-        );
+        self.pure_evaluator =
+            PureEvaluator::with_config(self.tla_args.clone(), self.ext_vars.clone());
     }
 }
 
@@ -111,7 +119,10 @@ pub mod pure {
     }
 
     /// Evaluate Jsonnet source with TLA arguments (pure)
-    pub fn evaluate_with_tla(source: &str, tla_args: HashMap<String, String>) -> Result<JsonnetValue> {
+    pub fn evaluate_with_tla(
+        source: &str,
+        tla_args: HashMap<String, String>,
+    ) -> Result<JsonnetValue> {
         PureEvaluator::with_tla_args(tla_args).evaluate(source)
     }
 }

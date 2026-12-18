@@ -2,13 +2,15 @@
 
 use crate::ast::Expr;
 use crate::error::{JsonnetError, Result};
+use serde::{
+    ser::{SerializeMap, SerializeSeq},
+    Serialize,
+};
 use std::collections::HashMap;
 use std::fmt;
-use serde::{Serialize, ser::{SerializeSeq, SerializeMap}};
 
 /// Jsonnet value types
-#[derive(Debug, Clone, PartialEq)]
-#[derive(Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub enum JsonnetValue {
     /// Null value
     #[default]
@@ -93,10 +95,17 @@ impl JsonnetValue {
         match self {
             JsonnetValue::Null => serde_json::Value::Null,
             JsonnetValue::Boolean(b) => serde_json::Value::Bool(*b),
-            JsonnetValue::Number(n) => serde_json::json!(*n),
+            JsonnetValue::Number(n) => {
+                if n.fract() == 0.0 && *n >= i64::MIN as f64 && *n <= i64::MAX as f64 {
+                    serde_json::Value::Number(serde_json::Number::from(*n as i64))
+                } else {
+                    serde_json::json!(*n)
+                }
+            }
             JsonnetValue::String(s) => serde_json::Value::String(s.clone()),
             JsonnetValue::Array(arr) => {
-                let json_arr: Vec<serde_json::Value> = arr.iter().map(|v| v.to_json_value()).collect();
+                let json_arr: Vec<serde_json::Value> =
+                    arr.iter().map(|v| v.to_json_value()).collect();
                 serde_json::Value::Array(json_arr)
             }
             JsonnetValue::Object(obj) => {
@@ -106,9 +115,7 @@ impl JsonnetValue {
                 }
                 serde_json::Value::Object(json_obj)
             }
-            JsonnetValue::Function(_) => {
-                serde_json::Value::Null
-            }
+            JsonnetValue::Function(_) => serde_json::Value::Null,
             JsonnetValue::Builtin(_) => {
                 // Functions cannot be serialized to JSON
                 serde_json::Value::String("<function>".to_string())
@@ -120,7 +127,10 @@ impl JsonnetValue {
     pub fn as_string(&self) -> Result<&str> {
         match self {
             JsonnetValue::String(s) => Ok(s),
-            _ => Err(JsonnetError::type_error(format!("Expected string, got {}", self.type_name()))),
+            _ => Err(JsonnetError::type_error(format!(
+                "Expected string, got {}",
+                self.type_name()
+            ))),
         }
     }
 
@@ -128,7 +138,10 @@ impl JsonnetValue {
     pub fn as_number(&self) -> Result<f64> {
         match self {
             JsonnetValue::Number(n) => Ok(*n),
-            _ => Err(JsonnetError::type_error(format!("Expected number, got {}", self.type_name()))),
+            _ => Err(JsonnetError::type_error(format!(
+                "Expected number, got {}",
+                self.type_name()
+            ))),
         }
     }
 
@@ -136,7 +149,10 @@ impl JsonnetValue {
     pub fn as_boolean(&self) -> Result<bool> {
         match self {
             JsonnetValue::Boolean(b) => Ok(*b),
-            _ => Err(JsonnetError::type_error(format!("Expected boolean, got {}", self.type_name()))),
+            _ => Err(JsonnetError::type_error(format!(
+                "Expected boolean, got {}",
+                self.type_name()
+            ))),
         }
     }
 
@@ -144,7 +160,10 @@ impl JsonnetValue {
     pub fn as_array(&self) -> Result<&Vec<JsonnetValue>> {
         match self {
             JsonnetValue::Array(arr) => Ok(arr),
-            _ => Err(JsonnetError::type_error(format!("Expected array, got {}", self.type_name()))),
+            _ => Err(JsonnetError::type_error(format!(
+                "Expected array, got {}",
+                self.type_name()
+            ))),
         }
     }
 
@@ -152,18 +171,23 @@ impl JsonnetValue {
     pub fn as_object(&self) -> Result<&HashMap<String, JsonnetValue>> {
         match self {
             JsonnetValue::Object(obj) => Ok(obj),
-            _ => Err(JsonnetError::type_error(format!("Expected object, got {}", self.type_name()))),
+            _ => Err(JsonnetError::type_error(format!(
+                "Expected object, got {}",
+                self.type_name()
+            ))),
         }
     }
 
     /// Get a field from an object
     pub fn get_field(&self, field: &str) -> Result<&JsonnetValue> {
         match self {
-            JsonnetValue::Object(obj) => {
-                obj.get(field)
-                    .ok_or_else(|| JsonnetError::undefined_field(field.to_string()))
-            }
-            _ => Err(JsonnetError::type_error(format!("Expected object, got {}", self.type_name()))),
+            JsonnetValue::Object(obj) => obj
+                .get(field)
+                .ok_or_else(|| JsonnetError::undefined_field(field.to_string())),
+            _ => Err(JsonnetError::type_error(format!(
+                "Expected object, got {}",
+                self.type_name()
+            ))),
         }
     }
 
@@ -180,7 +204,10 @@ impl JsonnetValue {
                 arr.get(idx)
                     .ok_or_else(|| JsonnetError::index_out_of_bounds(index))
             }
-            _ => Err(JsonnetError::type_error(format!("Expected array, got {}", self.type_name()))),
+            _ => Err(JsonnetError::type_error(format!(
+                "Expected array, got {}",
+                self.type_name()
+            ))),
         }
     }
 
@@ -195,9 +222,9 @@ impl JsonnetValue {
                 a.len() == b.len() && a.iter().zip(b.iter()).all(|(x, y)| x.equals(y))
             }
             (JsonnetValue::Object(a), JsonnetValue::Object(b)) => {
-                a.len() == b.len() && a.iter().all(|(k, v)| {
-                    b.get(k).is_some_and(|bv| v.equals(bv))
-                })
+                a.len() == b.len()
+                    && a.iter()
+                        .all(|(k, v)| b.get(k).is_some_and(|bv| v.equals(bv)))
             }
             _ => false,
         }
@@ -207,7 +234,9 @@ impl JsonnetValue {
     pub fn add(&self, other: &JsonnetValue) -> Result<JsonnetValue> {
         match (self, other) {
             (JsonnetValue::Number(a), JsonnetValue::Number(b)) => Ok(JsonnetValue::number(a + b)),
-            (JsonnetValue::String(a), JsonnetValue::String(b)) => Ok(JsonnetValue::string(format!("{}{}", a, b))),
+            (JsonnetValue::String(a), JsonnetValue::String(b)) => {
+                Ok(JsonnetValue::string(format!("{}{}", a, b)))
+            }
             (JsonnetValue::Array(a), JsonnetValue::Array(b)) => {
                 let mut result = a.clone();
                 result.extend(b.clone());
@@ -361,7 +390,6 @@ impl fmt::Display for JsonnetValue {
     }
 }
 
-
 /// Jsonnet builtin function types
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub enum JsonnetBuiltin {
@@ -416,11 +444,17 @@ impl JsonnetBuiltin {
             JsonnetBuiltin::SetInter => crate::stdlib::StdLib::set_inter(args),
             JsonnetBuiltin::SetUnion => crate::stdlib::StdLib::set_union(args),
             JsonnetBuiltin::SetDiff => crate::stdlib::StdLib::set_diff(args),
-            JsonnetBuiltin::StdLibFunction(func_name) => crate::stdlib::StdLib::call_function(func_name, args),
+            JsonnetBuiltin::StdLibFunction(func_name) => {
+                crate::stdlib::StdLib::call_function(func_name, args)
+            }
         }
     }
 
-    pub fn call_with_callback(&self, callback: &mut dyn crate::stdlib::FunctionCallback, args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
+    pub fn call_with_callback(
+        &self,
+        callback: &mut dyn crate::stdlib::FunctionCallback,
+        args: Vec<JsonnetValue>,
+    ) -> Result<JsonnetValue> {
         match self {
             JsonnetBuiltin::Length => crate::stdlib::StdLib::length(args),
             JsonnetBuiltin::ToString => crate::stdlib::StdLib::to_string(args),
@@ -469,7 +503,11 @@ impl PartialEq for JsonnetFunction {
 
 impl JsonnetFunction {
     /// Create a new function
-    pub fn new(parameters: Vec<String>, body: Box<Expr>, environment: HashMap<String, JsonnetValue>) -> Self {
+    pub fn new(
+        parameters: Vec<String>,
+        body: Box<Expr>,
+        environment: HashMap<String, JsonnetValue>,
+    ) -> Self {
         JsonnetFunction {
             parameters,
             body,
@@ -543,4 +581,3 @@ impl Serialize for JsonnetValue {
         }
     }
 }
-
