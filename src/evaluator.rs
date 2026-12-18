@@ -94,10 +94,8 @@ impl Evaluator {
 
     /// Update the pure evaluator with current configuration
     fn update_pure_evaluator(&mut self) {
-        self.pure_evaluator = PureEvaluator::with_config(
-            self.tla_args.clone(),
-            self.ext_vars.clone(),
-        );
+        self.pure_evaluator =
+            PureEvaluator::with_config(self.tla_args.clone(), self.ext_vars.clone());
     }
 }
 
@@ -111,7 +109,10 @@ pub mod pure {
     }
 
     /// Evaluate Jsonnet source with TLA arguments (pure)
-    pub fn evaluate_with_tla(source: &str, tla_args: HashMap<String, String>) -> Result<JsonnetValue> {
+    pub fn evaluate_with_tla(
+        source: &str,
+        tla_args: HashMap<String, String>,
+    ) -> Result<JsonnetValue> {
         PureEvaluator::with_tla_args(tla_args).evaluate(source)
     }
 }

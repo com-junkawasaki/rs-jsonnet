@@ -10,6 +10,12 @@ pub struct Scope {
     variables: HashMap<String, JsonnetValue>,
 }
 
+impl Default for Scope {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Scope {
     pub fn new() -> Self {
         Scope {
@@ -74,9 +80,10 @@ impl Context {
     /// Check if we've exceeded the maximum depth
     pub fn check_depth(&self) -> Result<()> {
         if self.depth >= self.max_depth {
-            return Err(JsonnetError::runtime_error(
-                format!("Maximum evaluation depth ({}) exceeded", self.max_depth)
-            ));
+            return Err(JsonnetError::runtime_error(format!(
+                "Maximum evaluation depth ({}) exceeded",
+                self.max_depth
+            )));
         }
         Ok(())
     }

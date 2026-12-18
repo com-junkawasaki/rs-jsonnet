@@ -165,7 +165,7 @@ pub fn evaluate_to_json(source: &str) -> Result<String> {
     let json_value = value.to_json_value();
     serde_json::to_string_pretty(&json_value).map_err(|e| {
         eprintln!("JSON serialization error: {:?}", e);
-        JsonnetError::runtime_error(&format!("JSON serialization failed: {}", e))
+        JsonnetError::runtime_error(format!("JSON serialization failed: {}", e))
     })
 }
 
@@ -272,7 +272,10 @@ mod tests {
         let result = evaluate(r#"local name = "alice"; { username: name, age: 25 }"#);
         assert!(result.is_ok());
         if let JsonnetValue::Object(obj) = result.unwrap() {
-            assert_eq!(obj.get("username"), Some(&JsonnetValue::String("alice".to_string())));
+            assert_eq!(
+                obj.get("username"),
+                Some(&JsonnetValue::String("alice".to_string()))
+            );
             assert_eq!(obj.get("age"), Some(&JsonnetValue::Number(25.0)));
         } else {
             panic!("Expected object value");
@@ -354,7 +357,10 @@ mod tests {
         let result = evaluate(r#"{ name: "test", value: 123 }"#);
         assert!(result.is_ok());
         if let JsonnetValue::Object(obj) = result.unwrap() {
-            assert_eq!(obj.get("name"), Some(&JsonnetValue::String("test".to_string())));
+            assert_eq!(
+                obj.get("name"),
+                Some(&JsonnetValue::String("test".to_string()))
+            );
             assert_eq!(obj.get("value"), Some(&JsonnetValue::Number(123.0)));
         } else {
             panic!("Expected object value");
@@ -383,7 +389,11 @@ mod tests {
         // Object bracket notation with quoted field names
         let result = evaluate(r#"{ "field-name": "value" }["field-name"]"#);
         println!("Object bracket notation result: {:?}", result);
-        assert!(result.is_ok(), "Bracket notation should work: {:?}", result.err());
+        assert!(
+            result.is_ok(),
+            "Bracket notation should work: {:?}",
+            result.err()
+        );
         assert_eq!(result.unwrap(), JsonnetValue::String("value".to_string()));
     }
 
@@ -480,12 +490,16 @@ mod tests {
         assert_eq!(result.unwrap(), JsonnetValue::Number(24.0));
 
         // Function as parameter
-        let result = evaluate(r#"local apply = function(f, x) f(x); local double = function(n) n * 2; apply(double, 5)"#);
+        let result = evaluate(
+            r#"local apply = function(f, x) f(x); local double = function(n) n * 2; apply(double, 5)"#,
+        );
         assert!(result.is_ok());
         assert_eq!(result.unwrap(), JsonnetValue::Number(10.0));
 
         // Recursive function
-        let result = evaluate(r#"local factorial = function(n) if n <= 1 then 1 else n * factorial(n - 1); factorial(5)"#);
+        let result = evaluate(
+            r#"local factorial = function(n) if n <= 1 then 1 else n * factorial(n - 1); factorial(5)"#,
+        );
         assert!(result.is_ok());
         assert_eq!(result.unwrap(), JsonnetValue::Number(120.0));
     }
@@ -646,7 +660,10 @@ mod tests {
             println!("lines error: {:?}", result.err());
             return;
         }
-        assert_eq!(result.unwrap(), JsonnetValue::String("line1\nline2\n".to_string()));
+        assert_eq!(
+            result.unwrap(),
+            JsonnetValue::String("line1\nline2\n".to_string())
+        );
 
         // std.strReplace - string replacement
         let result = evaluate(r#"std.strReplace("hello world", "world", "jsonnet")"#);
@@ -655,7 +672,10 @@ mod tests {
             println!("strReplace error: {:?}", result.err());
             return;
         }
-        assert_eq!(result.unwrap(), JsonnetValue::String("hello jsonnet".to_string()));
+        assert_eq!(
+            result.unwrap(),
+            JsonnetValue::String("hello jsonnet".to_string())
+        );
     }
 
     #[test]
@@ -715,17 +735,26 @@ mod tests {
         // std.asciiLower - ASCII lowercase conversion
         let result = evaluate(r#"std.asciiLower("HELLO World 123")"#);
         assert!(result.is_ok());
-        assert_eq!(result.unwrap(), JsonnetValue::String("hello world 123".to_string()));
+        assert_eq!(
+            result.unwrap(),
+            JsonnetValue::String("hello world 123".to_string())
+        );
 
         // std.asciiUpper - ASCII uppercase conversion
         let result = evaluate(r#"std.asciiUpper("hello world 123")"#);
         assert!(result.is_ok());
-        assert_eq!(result.unwrap(), JsonnetValue::String("HELLO WORLD 123".to_string()));
+        assert_eq!(
+            result.unwrap(),
+            JsonnetValue::String("HELLO WORLD 123".to_string())
+        );
 
         // Test with Unicode characters (should remain unchanged)
         let result = evaluate(r#"std.asciiLower("HELLO ñoños")"#);
         assert!(result.is_ok());
-        assert_eq!(result.unwrap(), JsonnetValue::String("hello ñoños".to_string()));
+        assert_eq!(
+            result.unwrap(),
+            JsonnetValue::String("hello ñoños".to_string())
+        );
     }
 
     #[test]
@@ -1192,22 +1221,34 @@ mod tests {
         // Multiple interpolations
         let result = evaluate(r#"local a = "hello", b = "world"; "%(a)s %(b)s""#);
         assert!(result.is_ok());
-        assert_eq!(result.unwrap(), JsonnetValue::String("hello world".to_string()));
+        assert_eq!(
+            result.unwrap(),
+            JsonnetValue::String("hello world".to_string())
+        );
 
         // Interpolation with expressions
         let result = evaluate(r#"local x = 5; "Value: %(x + 3)s""#);
         if result.is_err() {
-            println!("Expression interpolation not implemented yet: {:?}", result.err());
+            println!(
+                "Expression interpolation not implemented yet: {:?}",
+                result.err()
+            );
             // Skip this test for now
             return;
         }
-        assert_eq!(result.unwrap(), JsonnetValue::String("Value: 8".to_string()));
+        assert_eq!(
+            result.unwrap(),
+            JsonnetValue::String("Value: 8".to_string())
+        );
 
         // Interpolation in objects
         let result = evaluate(r#"local name = "alice"; { greeting: "Hello %(name)s" }"#);
         assert!(result.is_ok());
         if let JsonnetValue::Object(obj) = result.unwrap() {
-            assert_eq!(obj.get("greeting"), Some(&JsonnetValue::String("Hello alice".to_string())));
+            assert_eq!(
+                obj.get("greeting"),
+                Some(&JsonnetValue::String("Hello alice".to_string()))
+            );
         } else {
             panic!("Expected object value");
         }
@@ -1216,7 +1257,8 @@ mod tests {
     #[test]
     fn test_complex_expressions() {
         // Simple complex expression - nested objects and arrays
-        let result = evaluate(r#"
+        let result = evaluate(
+            r#"
             local data = {
                 users: [
                     { name: "alice", age: 25 },
@@ -1233,17 +1275,23 @@ mod tests {
                 is_active: data.config.active,
                 message: "Found %(user_count)d users" % { user_count: std.length(data.users) }
             }
-        "#);
+        "#,
+        );
         if result.is_err() {
-            println!("Complex expressions partially implemented: {:?}", result.err());
+            println!(
+                "Complex expressions partially implemented: {:?}",
+                result.err()
+            );
             // Test simpler version
-            let simple_result = evaluate(r#"
+            let simple_result = evaluate(
+                r#"
                 local users = [25, 30, 35];
                 {
                     count: std.length(users),
                     sum: users[0] + users[1] + users[2]
                 }
-            "#);
+            "#,
+            );
             assert!(simple_result.is_ok());
             if let JsonnetValue::Object(obj) = simple_result.unwrap() {
                 assert_eq!(obj.get("count"), Some(&JsonnetValue::Number(3.0)));
@@ -1275,27 +1323,42 @@ mod tests {
         // Test various Unicode strings
         let result = evaluate(r#""Hello 世界""#);
         assert!(result.is_ok());
-        assert_eq!(result.unwrap(), JsonnetValue::String("Hello 世界".to_string()));
+        assert_eq!(
+            result.unwrap(),
+            JsonnetValue::String("Hello 世界".to_string())
+        );
 
         // Test emoji
         let result = evaluate(r#""Hello 👋🌍""#);
         assert!(result.is_ok());
-        assert_eq!(result.unwrap(), JsonnetValue::String("Hello 👋🌍".to_string()));
+        assert_eq!(
+            result.unwrap(),
+            JsonnetValue::String("Hello 👋🌍".to_string())
+        );
 
         // Test various accented characters
         let result = evaluate(r#""café résumé naïve""#);
         assert!(result.is_ok());
-        assert_eq!(result.unwrap(), JsonnetValue::String("café résumé naïve".to_string()));
+        assert_eq!(
+            result.unwrap(),
+            JsonnetValue::String("café résumé naïve".to_string())
+        );
 
         // Test Cyrillic
         let result = evaluate(r#""Привет мир""#);
         assert!(result.is_ok());
-        assert_eq!(result.unwrap(), JsonnetValue::String("Привет мир".to_string()));
+        assert_eq!(
+            result.unwrap(),
+            JsonnetValue::String("Привет мир".to_string())
+        );
 
         // Test mixed content
         let result = evaluate(r#""ASCII, ñoños, 世界, 👋""#);
         assert!(result.is_ok());
-        assert_eq!(result.unwrap(), JsonnetValue::String("ASCII, ñoños, 世界, 👋".to_string()));
+        assert_eq!(
+            result.unwrap(),
+            JsonnetValue::String("ASCII, ñoños, 世界, 👋".to_string())
+        );
     }
 
     #[test]
@@ -1304,7 +1367,10 @@ mod tests {
         let result = evaluate(r#"{ "名前": "太郎" }"#);
         assert!(result.is_ok());
         if let JsonnetValue::Object(obj) = result.unwrap() {
-            assert_eq!(obj.get("名前"), Some(&JsonnetValue::String("太郎".to_string())));
+            assert_eq!(
+                obj.get("名前"),
+                Some(&JsonnetValue::String("太郎".to_string()))
+            );
         } else {
             panic!("Expected object");
         }
@@ -1336,7 +1402,10 @@ mod tests {
         // Test string concatenation with Unicode
         let result = evaluate(r#""Hello " + "世界""#);
         assert!(result.is_ok());
-        assert_eq!(result.unwrap(), JsonnetValue::String("Hello 世界".to_string()));
+        assert_eq!(
+            result.unwrap(),
+            JsonnetValue::String("Hello 世界".to_string())
+        );
 
         // Test std.substr with Unicode
         let result = evaluate(r#"std.substr("ñoños", 0, 3)"#);

@@ -3,7 +3,7 @@
 //! This module provides a pure functional implementation of Jsonnet evaluation.
 //! All evaluation is deterministic: same input always produces same output.
 
-use crate::ast::{Expr, StringPart};
+use crate::ast::Expr;
 use crate::error::{JsonnetError, Result};
 use crate::lexer::Lexer;
 use crate::parser::Parser;
@@ -14,8 +14,10 @@ use std::collections::HashMap;
 #[derive(Debug, Clone)]
 pub struct PureEvaluator {
     /// Top-level arguments (immutable configuration)
+    #[allow(dead_code)]
     tla_args: HashMap<String, String>,
     /// External variables (immutable configuration)
+    #[allow(dead_code)]
     ext_vars: HashMap<String, String>,
     /// Current evaluation context (variables in scope)
     context: EvaluationContext,
@@ -42,29 +44,97 @@ impl PureEvaluator {
 
         // Initialize std object with builtin functions
         let mut std_obj = HashMap::new();
-        std_obj.insert("length".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::Length));
-        std_obj.insert("toString".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::ToString));
-        std_obj.insert("join".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::Join));
-        std_obj.insert("substr".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::Substr));
-        std_obj.insert("split".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::Split));
-        std_obj.insert("startsWith".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::StartsWith));
-        std_obj.insert("endsWith".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::EndsWith));
-        std_obj.insert("stringChars".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::StringChars));
-        std_obj.insert("asciiLower".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::AsciiLower));
-        std_obj.insert("asciiUpper".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::AsciiUpper));
-        std_obj.insert("flatMap".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::FlatMap));
-        std_obj.insert("mapWithIndex".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::MapWithIndex));
-        std_obj.insert("lstripChars".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::LstripChars));
-        std_obj.insert("rstripChars".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::RstripChars));
-        std_obj.insert("stripChars".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::StripChars));
-        std_obj.insert("findSubstr".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::FindSubstr));
-        std_obj.insert("repeat".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::Repeat));
-        std_obj.insert("set".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::Set));
-        std_obj.insert("setMember".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::SetMember));
-        std_obj.insert("setInter".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::SetInter));
-        std_obj.insert("setUnion".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::SetUnion));
-        std_obj.insert("setDiff".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::SetDiff));
-        context.variables.insert("std".to_string(), JsonnetValue::Object(std_obj));
+        std_obj.insert(
+            "length".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::Length),
+        );
+        std_obj.insert(
+            "toString".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::ToString),
+        );
+        std_obj.insert(
+            "join".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::Join),
+        );
+        std_obj.insert(
+            "substr".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::Substr),
+        );
+        std_obj.insert(
+            "split".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::Split),
+        );
+        std_obj.insert(
+            "startsWith".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::StartsWith),
+        );
+        std_obj.insert(
+            "endsWith".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::EndsWith),
+        );
+        std_obj.insert(
+            "stringChars".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::StringChars),
+        );
+        std_obj.insert(
+            "asciiLower".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::AsciiLower),
+        );
+        std_obj.insert(
+            "asciiUpper".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::AsciiUpper),
+        );
+        std_obj.insert(
+            "flatMap".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::FlatMap),
+        );
+        std_obj.insert(
+            "mapWithIndex".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::MapWithIndex),
+        );
+        std_obj.insert(
+            "lstripChars".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::LstripChars),
+        );
+        std_obj.insert(
+            "rstripChars".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::RstripChars),
+        );
+        std_obj.insert(
+            "stripChars".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::StripChars),
+        );
+        std_obj.insert(
+            "findSubstr".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::FindSubstr),
+        );
+        std_obj.insert(
+            "repeat".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::Repeat),
+        );
+        std_obj.insert(
+            "set".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::Set),
+        );
+        std_obj.insert(
+            "setMember".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::SetMember),
+        );
+        std_obj.insert(
+            "setInter".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::SetInter),
+        );
+        std_obj.insert(
+            "setUnion".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::SetUnion),
+        );
+        std_obj.insert(
+            "setDiff".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::SetDiff),
+        );
+        context
+            .variables
+            .insert("std".to_string(), JsonnetValue::Object(std_obj));
 
         Self {
             tla_args: HashMap::new(),
@@ -81,29 +151,97 @@ impl PureEvaluator {
 
         // Initialize std object
         let mut std_obj = HashMap::new();
-        std_obj.insert("length".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::Length));
-        std_obj.insert("toString".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::ToString));
-        std_obj.insert("join".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::Join));
-        std_obj.insert("substr".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::Substr));
-        std_obj.insert("split".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::Split));
-        std_obj.insert("startsWith".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::StartsWith));
-        std_obj.insert("endsWith".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::EndsWith));
-        std_obj.insert("stringChars".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::StringChars));
-        std_obj.insert("asciiLower".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::AsciiLower));
-        std_obj.insert("asciiUpper".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::AsciiUpper));
-        std_obj.insert("flatMap".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::FlatMap));
-        std_obj.insert("mapWithIndex".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::MapWithIndex));
-        std_obj.insert("lstripChars".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::LstripChars));
-        std_obj.insert("rstripChars".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::RstripChars));
-        std_obj.insert("stripChars".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::StripChars));
-        std_obj.insert("findSubstr".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::FindSubstr));
-        std_obj.insert("repeat".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::Repeat));
-        std_obj.insert("set".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::Set));
-        std_obj.insert("setMember".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::SetMember));
-        std_obj.insert("setInter".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::SetInter));
-        std_obj.insert("setUnion".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::SetUnion));
-        std_obj.insert("setDiff".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::SetDiff));
-        context.variables.insert("std".to_string(), JsonnetValue::Object(std_obj));
+        std_obj.insert(
+            "length".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::Length),
+        );
+        std_obj.insert(
+            "toString".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::ToString),
+        );
+        std_obj.insert(
+            "join".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::Join),
+        );
+        std_obj.insert(
+            "substr".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::Substr),
+        );
+        std_obj.insert(
+            "split".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::Split),
+        );
+        std_obj.insert(
+            "startsWith".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::StartsWith),
+        );
+        std_obj.insert(
+            "endsWith".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::EndsWith),
+        );
+        std_obj.insert(
+            "stringChars".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::StringChars),
+        );
+        std_obj.insert(
+            "asciiLower".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::AsciiLower),
+        );
+        std_obj.insert(
+            "asciiUpper".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::AsciiUpper),
+        );
+        std_obj.insert(
+            "flatMap".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::FlatMap),
+        );
+        std_obj.insert(
+            "mapWithIndex".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::MapWithIndex),
+        );
+        std_obj.insert(
+            "lstripChars".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::LstripChars),
+        );
+        std_obj.insert(
+            "rstripChars".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::RstripChars),
+        );
+        std_obj.insert(
+            "stripChars".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::StripChars),
+        );
+        std_obj.insert(
+            "findSubstr".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::FindSubstr),
+        );
+        std_obj.insert(
+            "repeat".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::Repeat),
+        );
+        std_obj.insert(
+            "set".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::Set),
+        );
+        std_obj.insert(
+            "setMember".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::SetMember),
+        );
+        std_obj.insert(
+            "setInter".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::SetInter),
+        );
+        std_obj.insert(
+            "setUnion".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::SetUnion),
+        );
+        std_obj.insert(
+            "setDiff".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::SetDiff),
+        );
+        context
+            .variables
+            .insert("std".to_string(), JsonnetValue::Object(std_obj));
 
         // Add TLA variables to context
         for (key, value_str) in &tla_args {
@@ -121,36 +259,107 @@ impl PureEvaluator {
     }
 
     /// Create a pure evaluator with both TLA and external variables
-    pub fn with_config(tla_args: HashMap<String, String>, ext_vars: HashMap<String, String>) -> Self {
+    pub fn with_config(
+        tla_args: HashMap<String, String>,
+        ext_vars: HashMap<String, String>,
+    ) -> Self {
         let mut context = EvaluationContext {
             variables: HashMap::new(),
         };
 
         // Initialize std object
         let mut std_obj = HashMap::new();
-        std_obj.insert("length".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::Length));
-        std_obj.insert("toString".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::ToString));
-        std_obj.insert("join".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::Join));
-        std_obj.insert("substr".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::Substr));
-        std_obj.insert("split".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::Split));
-        std_obj.insert("startsWith".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::StartsWith));
-        std_obj.insert("endsWith".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::EndsWith));
-        std_obj.insert("stringChars".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::StringChars));
-        std_obj.insert("asciiLower".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::AsciiLower));
-        std_obj.insert("asciiUpper".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::AsciiUpper));
-        std_obj.insert("flatMap".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::FlatMap));
-        std_obj.insert("mapWithIndex".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::MapWithIndex));
-        std_obj.insert("lstripChars".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::LstripChars));
-        std_obj.insert("rstripChars".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::RstripChars));
-        std_obj.insert("stripChars".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::StripChars));
-        std_obj.insert("findSubstr".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::FindSubstr));
-        std_obj.insert("repeat".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::Repeat));
-        std_obj.insert("set".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::Set));
-        std_obj.insert("setMember".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::SetMember));
-        std_obj.insert("setInter".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::SetInter));
-        std_obj.insert("setUnion".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::SetUnion));
-        std_obj.insert("setDiff".to_string(), JsonnetValue::Builtin(JsonnetBuiltin::SetDiff));
-        context.variables.insert("std".to_string(), JsonnetValue::Object(std_obj));
+        std_obj.insert(
+            "length".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::Length),
+        );
+        std_obj.insert(
+            "toString".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::ToString),
+        );
+        std_obj.insert(
+            "join".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::Join),
+        );
+        std_obj.insert(
+            "substr".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::Substr),
+        );
+        std_obj.insert(
+            "split".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::Split),
+        );
+        std_obj.insert(
+            "startsWith".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::StartsWith),
+        );
+        std_obj.insert(
+            "endsWith".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::EndsWith),
+        );
+        std_obj.insert(
+            "stringChars".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::StringChars),
+        );
+        std_obj.insert(
+            "asciiLower".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::AsciiLower),
+        );
+        std_obj.insert(
+            "asciiUpper".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::AsciiUpper),
+        );
+        std_obj.insert(
+            "flatMap".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::FlatMap),
+        );
+        std_obj.insert(
+            "mapWithIndex".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::MapWithIndex),
+        );
+        std_obj.insert(
+            "lstripChars".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::LstripChars),
+        );
+        std_obj.insert(
+            "rstripChars".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::RstripChars),
+        );
+        std_obj.insert(
+            "stripChars".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::StripChars),
+        );
+        std_obj.insert(
+            "findSubstr".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::FindSubstr),
+        );
+        std_obj.insert(
+            "repeat".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::Repeat),
+        );
+        std_obj.insert(
+            "set".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::Set),
+        );
+        std_obj.insert(
+            "setMember".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::SetMember),
+        );
+        std_obj.insert(
+            "setInter".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::SetInter),
+        );
+        std_obj.insert(
+            "setUnion".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::SetUnion),
+        );
+        std_obj.insert(
+            "setDiff".to_string(),
+            JsonnetValue::Builtin(JsonnetBuiltin::SetDiff),
+        );
+        context
+            .variables
+            .insert("std".to_string(), JsonnetValue::Object(std_obj));
 
         // Add TLA variables to context
         for (key, value_str) in &tla_args {
@@ -200,7 +409,6 @@ impl PureEvaluator {
         // Evaluate the expression
         self.evaluate_expression(parsed)
     }
-
 
     /// Evaluate the parsed expression (simplified)
     fn evaluate_expression(&mut self, expr: Expr) -> Result<JsonnetValue> {
@@ -256,8 +464,12 @@ impl PureEvaluator {
                             None => Err(JsonnetError::undefined_field(field)),
                         }
                     }
-                    (JsonnetValue::Array(_), _) => Err(JsonnetError::type_error("Array index must be a number")),
-                    (JsonnetValue::Object(_), _) => Err(JsonnetError::type_error("Object index must be a string")),
+                    (JsonnetValue::Array(_), _) => {
+                        Err(JsonnetError::type_error("Array index must be a number"))
+                    }
+                    (JsonnetValue::Object(_), _) => {
+                        Err(JsonnetError::type_error("Object index must be a string"))
+                    }
                     _ => Err(JsonnetError::type_error("Cannot index into this type")),
                 }
             }
@@ -265,12 +477,10 @@ impl PureEvaluator {
                 let obj_val = self.evaluate_expression(*obj)?;
 
                 match obj_val {
-                    JsonnetValue::Object(fields) => {
-                        match fields.get(&field) {
-                            Some(value) => Ok(value.clone()),
-                            None => Err(JsonnetError::undefined_field(&field)),
-                        }
-                    }
+                    JsonnetValue::Object(fields) => match fields.get(&field) {
+                        Some(value) => Ok(value.clone()),
+                        None => Err(JsonnetError::undefined_field(&field)),
+                    },
                     _ => Err(JsonnetError::type_error("Field access requires object")),
                 }
             }
@@ -305,7 +515,9 @@ impl PureEvaluator {
                 match cond_val {
                     JsonnetValue::Boolean(true) => self.evaluate_expression(*then_branch),
                     JsonnetValue::Boolean(false) => self.evaluate_expression(*else_branch),
-                    _ => Err(JsonnetError::type_error("Condition must evaluate to boolean")),
+                    _ => Err(JsonnetError::type_error(
+                        "Condition must evaluate to boolean",
+                    )),
                 }
             }
             Expr::Call(func_expr, args) => {
@@ -325,9 +537,11 @@ impl PureEvaluator {
 
                         // Bind parameters to arguments
                         if func.parameters.len() != arg_vals.len() {
-                            return Err(JsonnetError::runtime_error(
-                                format!("Expected {} arguments, got {}", func.parameters.len(), arg_vals.len())
-                            ));
+                            return Err(JsonnetError::runtime_error(format!(
+                                "Expected {} arguments, got {}",
+                                func.parameters.len(),
+                                arg_vals.len()
+                            )));
                         }
 
                         for (param, arg_val) in func.parameters.iter().zip(arg_vals) {
@@ -335,7 +549,8 @@ impl PureEvaluator {
                         }
 
                         // Evaluate function body in the new scope
-                        let old_context = std::mem::replace(&mut self.context.variables, func_scope);
+                        let old_context =
+                            std::mem::replace(&mut self.context.variables, func_scope);
                         let result = self.evaluate_expression(*func.body.clone());
                         self.context.variables = old_context;
 
@@ -352,7 +567,12 @@ impl PureEvaluator {
                     _ => Err(JsonnetError::type_error("Cannot call non-function value")),
                 }
             }
-            Expr::ArrayComprehension { expr, var_name, array_expr, condition } => {
+            Expr::ArrayComprehension {
+                expr,
+                var_name,
+                array_expr,
+                condition,
+            } => {
                 // Basic array comprehension implementation
                 let array_val = self.evaluate_expression(*array_expr)?;
                 let array = array_val.as_array()?;
@@ -361,7 +581,10 @@ impl PureEvaluator {
 
                 for item in array {
                     // Bind the loop variable
-                    let original_value = self.context.variables.insert(var_name.clone(), item.clone());
+                    let original_value = self
+                        .context
+                        .variables
+                        .insert(var_name.clone(), item.clone());
 
                     // Evaluate the expression
                     let expr_result = self.evaluate_expression((*expr).clone());
@@ -438,11 +661,20 @@ impl PureEvaluator {
     }
 
     /// Call a builtin function
-    fn call_builtin_function(&self, builtin: &JsonnetBuiltin, args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
+    fn call_builtin_function(
+        &self,
+        builtin: &JsonnetBuiltin,
+        args: Vec<JsonnetValue>,
+    ) -> Result<JsonnetValue> {
         builtin.call(args)
     }
 
-    fn evaluate_binary_op(&self, op: crate::ast::BinaryOp, left: JsonnetValue, right: JsonnetValue) -> Result<JsonnetValue> {
+    fn evaluate_binary_op(
+        &self,
+        op: crate::ast::BinaryOp,
+        left: JsonnetValue,
+        right: JsonnetValue,
+    ) -> Result<JsonnetValue> {
         use crate::ast::BinaryOp::*;
         match op {
             Add => {
@@ -457,16 +689,22 @@ impl PureEvaluator {
                 }
                 // Numeric addition
                 match (&left, &right) {
-                    (JsonnetValue::Number(l), JsonnetValue::Number(r)) => Ok(JsonnetValue::Number(l + r)),
+                    (JsonnetValue::Number(l), JsonnetValue::Number(r)) => {
+                        Ok(JsonnetValue::Number(l + r))
+                    }
                     _ => Err(JsonnetError::type_error("Invalid operands for +")),
                 }
-            },
+            }
             Sub => match (left, right) {
-                (JsonnetValue::Number(l), JsonnetValue::Number(r)) => Ok(JsonnetValue::Number(l - r)),
+                (JsonnetValue::Number(l), JsonnetValue::Number(r)) => {
+                    Ok(JsonnetValue::Number(l - r))
+                }
                 _ => Err(JsonnetError::type_error("Invalid operands for -")),
             },
             Mul => match (left, right) {
-                (JsonnetValue::Number(l), JsonnetValue::Number(r)) => Ok(JsonnetValue::Number(l * r)),
+                (JsonnetValue::Number(l), JsonnetValue::Number(r)) => {
+                    Ok(JsonnetValue::Number(l * r))
+                }
                 _ => Err(JsonnetError::type_error("Invalid operands for *")),
             },
             Div => match (left, right) {
@@ -480,39 +718,57 @@ impl PureEvaluator {
                 _ => Err(JsonnetError::type_error("Invalid operands for /")),
             },
             Mod => match (left, right) {
-                (JsonnetValue::Number(l), JsonnetValue::Number(r)) => Ok(JsonnetValue::Number(l % r)),
+                (JsonnetValue::Number(l), JsonnetValue::Number(r)) => {
+                    Ok(JsonnetValue::Number(l % r))
+                }
                 _ => Err(JsonnetError::type_error("Invalid operands for %")),
             },
             Eq => Ok(JsonnetValue::Boolean(left == right)),
             Ne => Ok(JsonnetValue::Boolean(left != right)),
             Lt => match (left, right) {
-                (JsonnetValue::Number(l), JsonnetValue::Number(r)) => Ok(JsonnetValue::Boolean(l < r)),
+                (JsonnetValue::Number(l), JsonnetValue::Number(r)) => {
+                    Ok(JsonnetValue::Boolean(l < r))
+                }
                 _ => Err(JsonnetError::type_error("Invalid operands for <")),
             },
             Le => match (left, right) {
-                (JsonnetValue::Number(l), JsonnetValue::Number(r)) => Ok(JsonnetValue::Boolean(l <= r)),
+                (JsonnetValue::Number(l), JsonnetValue::Number(r)) => {
+                    Ok(JsonnetValue::Boolean(l <= r))
+                }
                 _ => Err(JsonnetError::type_error("Invalid operands for <=")),
             },
             Gt => match (left, right) {
-                (JsonnetValue::Number(l), JsonnetValue::Number(r)) => Ok(JsonnetValue::Boolean(l > r)),
+                (JsonnetValue::Number(l), JsonnetValue::Number(r)) => {
+                    Ok(JsonnetValue::Boolean(l > r))
+                }
                 _ => Err(JsonnetError::type_error("Invalid operands for >")),
             },
             Ge => match (left, right) {
-                (JsonnetValue::Number(l), JsonnetValue::Number(r)) => Ok(JsonnetValue::Boolean(l >= r)),
+                (JsonnetValue::Number(l), JsonnetValue::Number(r)) => {
+                    Ok(JsonnetValue::Boolean(l >= r))
+                }
                 _ => Err(JsonnetError::type_error("Invalid operands for >=")),
             },
             And => match (left, right) {
-                (JsonnetValue::Boolean(l), JsonnetValue::Boolean(r)) => Ok(JsonnetValue::Boolean(l && r)),
+                (JsonnetValue::Boolean(l), JsonnetValue::Boolean(r)) => {
+                    Ok(JsonnetValue::Boolean(l && r))
+                }
                 _ => Err(JsonnetError::type_error("Invalid operands for &&")),
             },
             Or => match (left, right) {
-                (JsonnetValue::Boolean(l), JsonnetValue::Boolean(r)) => Ok(JsonnetValue::Boolean(l || r)),
+                (JsonnetValue::Boolean(l), JsonnetValue::Boolean(r)) => {
+                    Ok(JsonnetValue::Boolean(l || r))
+                }
                 _ => Err(JsonnetError::type_error("Invalid operands for ||")),
             },
         }
     }
 
-    fn evaluate_unary_op(&self, op: crate::ast::UnaryOp, val: JsonnetValue) -> Result<JsonnetValue> {
+    fn evaluate_unary_op(
+        &self,
+        op: crate::ast::UnaryOp,
+        val: JsonnetValue,
+    ) -> Result<JsonnetValue> {
         use crate::ast::UnaryOp::*;
         match op {
             Neg => match val {
@@ -530,8 +786,6 @@ impl PureEvaluator {
         }
     }
 }
-
-
 
 #[cfg(test)]
 mod tests {
@@ -594,7 +848,10 @@ mod tests {
 
         // 新しいevaluatorにはTLA引数がある
         assert_eq!(evaluator_with_tla.tla_args.len(), 1);
-        assert_eq!(evaluator_with_tla.tla_args.get("greeting").unwrap(), r#""Hello""#);
+        assert_eq!(
+            evaluator_with_tla.tla_args.get("greeting").unwrap(),
+            r#""Hello""#
+        );
 
         // さらに外部変数を追加
         let ext_vars = HashMap::from([("env".to_string(), r#""production""#.to_string())]);
@@ -602,7 +859,10 @@ mod tests {
 
         assert_eq!(evaluator_with_both.tla_args.len(), 1);
         assert_eq!(evaluator_with_both.ext_vars.len(), 1);
-        assert_eq!(evaluator_with_both.ext_vars.get("env").unwrap(), r#""production""#);
+        assert_eq!(
+            evaluator_with_both.ext_vars.get("env").unwrap(),
+            r#""production""#
+        );
     }
 
     #[test]
@@ -643,9 +903,7 @@ mod tests {
             ("debug".to_string(), "false".to_string()),
         ]);
 
-        let tla_args = HashMap::from([
-            ("app".to_string(), r#""myapp""#.to_string()),
-        ]);
+        let tla_args = HashMap::from([("app".to_string(), r#""myapp""#.to_string())]);
 
         let mut evaluator = PureEvaluator::with_config(tla_args, ext_vars);
         let source = r#" "App: " + app + " v" + version + " debug=" + debug "#;
@@ -656,7 +914,7 @@ mod tests {
             HashMap::from([
                 ("version".to_string(), r#""1.0.0""#.to_string()),
                 ("debug".to_string(), "false".to_string()),
-            ])
+            ]),
         );
 
         let result1 = evaluator.evaluate(source).unwrap();

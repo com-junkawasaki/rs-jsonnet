@@ -84,9 +84,7 @@ impl JsonnetError {
 
     /// Create an undefined variable error
     pub fn undefined_variable(name: impl Into<String>) -> Self {
-        JsonnetError::UndefinedVariable {
-            name: name.into(),
-        }
+        JsonnetError::UndefinedVariable { name: name.into() }
     }
 
     /// Create an undefined field error
@@ -110,9 +108,7 @@ impl JsonnetError {
 
     /// Create an import error
     pub fn import_error(path: impl Into<String>) -> Self {
-        JsonnetError::ImportError {
-            path: path.into(),
-        }
+        JsonnetError::ImportError { path: path.into() }
     }
 
     /// Create an IO error

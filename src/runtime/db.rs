@@ -11,10 +11,18 @@ use crate::value::JsonnetValue;
 /// Database handler trait for external database operations
 pub trait DatabaseHandler {
     /// Execute a GQL query and return results
-    fn query(&self, query: &str, params: Option<&JsonnetValue>) -> Result<JsonnetValue, JsonnetError>;
+    fn query(
+        &self,
+        query: &str,
+        params: Option<&JsonnetValue>,
+    ) -> Result<JsonnetValue, JsonnetError>;
 
     /// Execute a graph rewrite rule
-    fn rewrite(&self, rule: &str, params: Option<&JsonnetValue>) -> Result<JsonnetValue, JsonnetError>;
+    fn rewrite(
+        &self,
+        rule: &str,
+        params: Option<&JsonnetValue>,
+    ) -> Result<JsonnetValue, JsonnetError>;
 
     /// Apply a patch to the graph
     fn patch(&self, patch: &JsonnetValue) -> Result<JsonnetValue, JsonnetError>;
@@ -24,15 +32,29 @@ pub trait DatabaseHandler {
 pub struct DefaultDatabaseHandler;
 
 impl DatabaseHandler for DefaultDatabaseHandler {
-    fn query(&self, _query: &str, _params: Option<&JsonnetValue>) -> Result<JsonnetValue, JsonnetError> {
-        Err(JsonnetError::runtime_error("Database operations not implemented"))
+    fn query(
+        &self,
+        _query: &str,
+        _params: Option<&JsonnetValue>,
+    ) -> Result<JsonnetValue, JsonnetError> {
+        Err(JsonnetError::runtime_error(
+            "Database operations not implemented",
+        ))
     }
 
-    fn rewrite(&self, _rule: &str, _params: Option<&JsonnetValue>) -> Result<JsonnetValue, JsonnetError> {
-        Err(JsonnetError::runtime_error("Rewrite operations not implemented"))
+    fn rewrite(
+        &self,
+        _rule: &str,
+        _params: Option<&JsonnetValue>,
+    ) -> Result<JsonnetValue, JsonnetError> {
+        Err(JsonnetError::runtime_error(
+            "Rewrite operations not implemented",
+        ))
     }
 
     fn patch(&self, _patch: &JsonnetValue) -> Result<JsonnetValue, JsonnetError> {
-        Err(JsonnetError::runtime_error("Patch operations not implemented"))
+        Err(JsonnetError::runtime_error(
+            "Patch operations not implemented",
+        ))
     }
 }

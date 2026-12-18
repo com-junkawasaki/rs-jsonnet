@@ -21,9 +21,16 @@ impl RuntimeManager {
     }
 
     /// Call an external function (placeholder)
-    pub fn call_external_function(&self, name: &str, _args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
+    pub fn call_external_function(
+        &self,
+        name: &str,
+        _args: Vec<JsonnetValue>,
+    ) -> Result<JsonnetValue> {
         // Placeholder - return error for unimplemented functions
-        Err(crate::error::JsonnetError::runtime_error(format!("External function '{}' not implemented", name)))
+        Err(crate::error::JsonnetError::runtime_error(format!(
+            "External function '{}' not implemented",
+            name
+        )))
     }
 }
 
