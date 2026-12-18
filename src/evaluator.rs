@@ -70,8 +70,18 @@ impl Evaluator {
     }
 
     /// Evaluate a Jsonnet file (effects: filename handling)
-    pub fn evaluate_file(&mut self, source: &str, _filename: &str) -> Result<JsonnetValue> {
-        self.evaluate(source)
+    pub fn evaluate_file(&mut self, source: &str, filename: &str) -> Result<JsonnetValue> {
+        self.evaluate(source).map_err(|e| match e {
+            JsonnetError::RuntimeError { message } => {
+                JsonnetError::runtime_error(format!("{}: {}", filename, message))
+            }
+            JsonnetError::ParseError {
+                line,
+                column,
+                message,
+            } => JsonnetError::parse_error(line, column, format!("{}: {}", filename, message)),
+            other => other,
+        })
     }
 
     /// Evaluate a file from disk (effects: file I/O)

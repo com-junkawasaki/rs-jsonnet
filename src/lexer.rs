@@ -218,6 +218,31 @@ impl Lexer {
                     tokens.push(Token::Number(num));
                 }
                 // String literals
+                '\'' => {
+                    self.advance();
+                    let start = self.position;
+                    while let Some(ch) = self.current() {
+                        if ch == '\'' {
+                            break;
+                        }
+                        if ch == '\\' {
+                            self.advance(); // Skip escape character
+                        }
+                        self.advance();
+                    }
+                    if let Some('\'') = self.current() {
+                        let end = self.position;
+                        self.advance();
+                        let string = &self.source[start..end];
+                        tokens.push(Token::String(string.to_string()));
+                    } else {
+                        return Err(JsonnetError::parse_error(
+                            self.line,
+                            self.column,
+                            "Unterminated string",
+                        ));
+                    }
+                }
                 '"' => {
                     self.advance();
                     let start = self.position;

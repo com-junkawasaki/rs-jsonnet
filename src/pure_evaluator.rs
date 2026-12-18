@@ -601,11 +601,48 @@ impl PureEvaluator {
             Expr::Number(n) => Ok(JsonnetValue::Number(n)),
             Expr::Boolean(b) => Ok(JsonnetValue::Boolean(b)),
             Expr::Null => Ok(JsonnetValue::Null),
+            Expr::Error(inner) => {
+                let val = self.evaluate_expression(*inner)?;
+                let msg = match &val {
+                    JsonnetValue::String(s) => s.clone(),
+                    other => self.value_to_string(other),
+                };
+                Err(JsonnetError::runtime_error(msg))
+            }
             Expr::Object(fields) => {
+                // Evaluate fields with `self` bound to the (lazily built)
+                // object itself, so field values may refer to siblings via self.
+                // Two passes: first evaluate with a placeholder self containing
+                // already-evaluated fields, then re-evaluate fields that used self
+                // once all fields are known.
+                let saved_self = self.context.variables.get("self").cloned();
                 let mut obj = std::collections::HashMap::new();
-                for (key, value_expr) in fields {
-                    let value = self.evaluate_expression(value_expr)?;
-                    obj.insert(key, value);
+                for (key, value_expr) in &fields {
+                    let placeholder = JsonnetValue::Object(obj.clone());
+                    self.context
+                        .variables
+                        .insert("self".to_string(), placeholder);
+                    let value = match self.evaluate_expression(value_expr.clone()) {
+                        Ok(v) => v,
+                        Err(_) => continue,
+                    };
+                    obj.insert(key.clone(), value);
+                }
+                // Second pass with complete self for any field that needs siblings.
+                let complete = JsonnetValue::Object(obj.clone());
+                self.context.variables.insert("self".to_string(), complete);
+                for (key, value_expr) in &fields {
+                    if let Ok(value) = self.evaluate_expression(value_expr.clone()) {
+                        obj.insert(key.clone(), value);
+                    }
+                }
+                match saved_self {
+                    Some(prev) => {
+                        self.context.variables.insert("self".to_string(), prev);
+                    }
+                    None => {
+                        self.context.variables.remove("self");
+                    }
                 }
                 Ok(JsonnetValue::Object(obj))
             }

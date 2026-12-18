@@ -125,7 +125,7 @@ pub fn evaluate(source: &str) -> Result<JsonnetValue> {
 ///
 /// // This will produce an error with "my_file.jsonnet" in the stack trace.
 /// let result = evaluate_with_filename("error 'This is an error'", "my_file.jsonnet");
-/// assert!(matches!(result, Err(JsonnetError::RuntimeError(_))));
+/// assert!(matches!(result, Err(JsonnetError::RuntimeError { message: _ })));
 /// if let Err(e) = result {
 ///     assert!(e.to_string().contains("my_file.jsonnet"));
 /// }

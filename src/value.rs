@@ -95,7 +95,13 @@ impl JsonnetValue {
         match self {
             JsonnetValue::Null => serde_json::Value::Null,
             JsonnetValue::Boolean(b) => serde_json::Value::Bool(*b),
-            JsonnetValue::Number(n) => serde_json::json!(*n),
+            JsonnetValue::Number(n) => {
+                if n.fract() == 0.0 && *n >= i64::MIN as f64 && *n <= i64::MAX as f64 {
+                    serde_json::Value::Number(serde_json::Number::from(*n as i64))
+                } else {
+                    serde_json::json!(*n)
+                }
+            }
             JsonnetValue::String(s) => serde_json::Value::String(s.clone()),
             JsonnetValue::Array(arr) => {
                 let json_arr: Vec<serde_json::Value> =

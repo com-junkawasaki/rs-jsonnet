@@ -258,6 +258,11 @@ impl Parser {
     /// Parse primary expressions (literals, identifiers, parentheses, objects, arrays)
     fn parse_primary(&mut self) -> Result<Expr> {
         match self.current().cloned() {
+            Some(Token::Error) => {
+                self.advance();
+                let inner = self.parse_expression()?;
+                Ok(Expr::Error(Box::new(inner)))
+            }
             Some(Token::String(s)) => {
                 self.advance();
                 // Check if this string contains interpolation
