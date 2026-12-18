@@ -29,6 +29,46 @@ struct EvaluationContext {
     variables: HashMap<String, JsonnetValue>,
 }
 
+impl crate::stdlib::FunctionCallback for PureEvaluator {
+    fn call_function(
+        &mut self,
+        func: JsonnetValue,
+        args: Vec<JsonnetValue>,
+    ) -> Result<JsonnetValue> {
+        match func {
+            JsonnetValue::Function(f) => {
+                if f.parameters.len() != args.len() {
+                    return Err(JsonnetError::runtime_error(format!(
+                        "Expected {} arguments, got {}",
+                        f.parameters.len(),
+                        args.len()
+                    )));
+                }
+                let mut scope = f.environment.clone();
+                for (param, val) in f.parameters.iter().zip(args) {
+                    scope.insert(param.clone(), val);
+                }
+                let old = std::mem::replace(&mut self.context.variables, scope);
+                let result = self.evaluate_expression(*f.body.clone());
+                self.context.variables = old;
+                result
+            }
+            JsonnetValue::Builtin(b) => self.call_builtin_function(&b, args),
+            _ => Err(JsonnetError::type_error("Cannot call non-function value")),
+        }
+    }
+    fn call_external_function(
+        &mut self,
+        func: &str,
+        _args: Vec<JsonnetValue>,
+    ) -> Result<JsonnetValue> {
+        Err(JsonnetError::runtime_error(format!(
+            "External function '{}' not available in pure evaluator",
+            func
+        )))
+    }
+}
+
 impl Default for PureEvaluator {
     fn default() -> Self {
         Self::new()
@@ -132,6 +172,54 @@ impl PureEvaluator {
             "setDiff".to_string(),
             JsonnetValue::Builtin(JsonnetBuiltin::SetDiff),
         );
+        for __n in [
+            "sort",
+            "uniq",
+            "mergePatch",
+            "manifestIni",
+            "manifestPython",
+            "manifestCpp",
+            "manifestXmlJsonml",
+            "log2",
+            "log10",
+            "log1p",
+            "expm1",
+            "remove",
+            "removeAt",
+            "flattenArrays",
+            "objectKeysValues",
+            "objectRemoveKey",
+            "isInteger",
+            "isDecimal",
+            "isEven",
+            "isOdd",
+            "product",
+            "reverse",
+            "objectFields",
+            "objectValues",
+            "format",
+            "makeArray",
+            "manifestJsonEx",
+            "escapeStringYaml",
+            "prune",
+            "mapWithKey",
+            "objectFieldsEx",
+            "objectValuesEx",
+            "all",
+            "any",
+            "sum",
+            "filter",
+            "map",
+            "foldl",
+            "foldr",
+            "slice",
+            "chunk",
+        ] {
+            std_obj.insert(
+                __n.to_string(),
+                JsonnetValue::Builtin(JsonnetBuiltin::StdLibFunction(__n.to_string())),
+            );
+        }
         context
             .variables
             .insert("std".to_string(), JsonnetValue::Object(std_obj));
@@ -239,6 +327,54 @@ impl PureEvaluator {
             "setDiff".to_string(),
             JsonnetValue::Builtin(JsonnetBuiltin::SetDiff),
         );
+        for __n in [
+            "sort",
+            "uniq",
+            "mergePatch",
+            "manifestIni",
+            "manifestPython",
+            "manifestCpp",
+            "manifestXmlJsonml",
+            "log2",
+            "log10",
+            "log1p",
+            "expm1",
+            "remove",
+            "removeAt",
+            "flattenArrays",
+            "objectKeysValues",
+            "objectRemoveKey",
+            "isInteger",
+            "isDecimal",
+            "isEven",
+            "isOdd",
+            "product",
+            "reverse",
+            "objectFields",
+            "objectValues",
+            "format",
+            "makeArray",
+            "manifestJsonEx",
+            "escapeStringYaml",
+            "prune",
+            "mapWithKey",
+            "objectFieldsEx",
+            "objectValuesEx",
+            "all",
+            "any",
+            "sum",
+            "filter",
+            "map",
+            "foldl",
+            "foldr",
+            "slice",
+            "chunk",
+        ] {
+            std_obj.insert(
+                __n.to_string(),
+                JsonnetValue::Builtin(JsonnetBuiltin::StdLibFunction(__n.to_string())),
+            );
+        }
         context
             .variables
             .insert("std".to_string(), JsonnetValue::Object(std_obj));
@@ -357,6 +493,54 @@ impl PureEvaluator {
             "setDiff".to_string(),
             JsonnetValue::Builtin(JsonnetBuiltin::SetDiff),
         );
+        for __n in [
+            "sort",
+            "uniq",
+            "mergePatch",
+            "manifestIni",
+            "manifestPython",
+            "manifestCpp",
+            "manifestXmlJsonml",
+            "log2",
+            "log10",
+            "log1p",
+            "expm1",
+            "remove",
+            "removeAt",
+            "flattenArrays",
+            "objectKeysValues",
+            "objectRemoveKey",
+            "isInteger",
+            "isDecimal",
+            "isEven",
+            "isOdd",
+            "product",
+            "reverse",
+            "objectFields",
+            "objectValues",
+            "format",
+            "makeArray",
+            "manifestJsonEx",
+            "escapeStringYaml",
+            "prune",
+            "mapWithKey",
+            "objectFieldsEx",
+            "objectValuesEx",
+            "all",
+            "any",
+            "sum",
+            "filter",
+            "map",
+            "foldl",
+            "foldr",
+            "slice",
+            "chunk",
+        ] {
+            std_obj.insert(
+                __n.to_string(),
+                JsonnetValue::Builtin(JsonnetBuiltin::StdLibFunction(__n.to_string())),
+            );
+        }
         context
             .variables
             .insert("std".to_string(), JsonnetValue::Object(std_obj));
@@ -488,12 +672,53 @@ impl PureEvaluator {
                 // Create a new scope for local variables
                 let mut local_vars = self.context.variables.clone();
 
-                // Evaluate and bind each local variable
+                // Evaluate bindings in the extended scope so recursive
+                // functions can refer to their own name (and siblings).
+                let saved = self.context.variables.clone();
+                self.context.variables = local_vars.clone();
+                let mut evaluated = Vec::new();
                 for (name, value_expr) in bindings {
-                    let value = self.evaluate_expression(value_expr)?;
-                    local_vars.insert(name, value);
+                    match self.evaluate_expression(value_expr) {
+                        Ok(value) => {
+                            self.context.variables.insert(name.clone(), value.clone());
+                            evaluated.push((name.clone(), value));
+                        }
+                        Err(e) => {
+                            self.context.variables = saved;
+                            return Err(e);
+                        }
+                    }
                 }
-
+                local_vars = self.context.variables.clone();
+                self.context.variables = saved;
+                // Patch function environments so closures capture sibling
+                // bindings, including themselves (recursion). Build the
+                // final variable map first, then point every function
+                // environment at that final map.
+                let mut final_vars = local_vars.clone();
+                for (n, v) in &evaluated {
+                    final_vars.insert(n.clone(), v.clone());
+                }
+                // Two passes: first give each function the final bindings,
+                // then rebuild so nested environments also see patched fns.
+                for _pass in 0..8 {
+                    let snapshot: Vec<(String, JsonnetValue)> = final_vars
+                        .iter()
+                        .map(|(k, v)| (k.clone(), v.clone()))
+                        .collect();
+                    let mut next_vars = final_vars.clone();
+                    for (n, v) in snapshot.iter() {
+                        if let JsonnetValue::Function(f) = v {
+                            let mut patched = f.clone();
+                            for (sn, sv) in &snapshot {
+                                patched.environment.insert(sn.clone(), sv.clone());
+                            }
+                            next_vars.insert(n.clone(), JsonnetValue::Function(patched));
+                        }
+                    }
+                    final_vars = next_vars;
+                }
+                local_vars = final_vars;
                 // Evaluate body in the extended scope
                 let old_context = std::mem::replace(&mut self.context.variables, local_vars);
                 let result = self.evaluate_expression(*body);
@@ -660,11 +885,13 @@ impl PureEvaluator {
 
     /// Call a builtin function
     fn call_builtin_function(
-        &self,
+        &mut self,
         builtin: &JsonnetBuiltin,
         args: Vec<JsonnetValue>,
     ) -> Result<JsonnetValue> {
-        builtin.call(args)
+        // Clone the builtin to release the borrow, then dispatch with callback.
+        let builtin = builtin.clone();
+        builtin.call_with_callback(self, args)
     }
 
     fn evaluate_binary_op(

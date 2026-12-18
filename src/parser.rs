@@ -230,6 +230,31 @@ impl Parser {
         self.parse_postfix()
     }
 
+    fn unescape_string(s: &str) -> String {
+        let mut out = String::with_capacity(s.len());
+        let mut chars = s.chars();
+        while let Some(ch) = chars.next() {
+            if ch == '\\' {
+                match chars.next() {
+                    Some('n') => out.push('\n'),
+                    Some('r') => out.push('\r'),
+                    Some('t') => out.push('\t'),
+                    Some('\\') => out.push('\\'),
+                    Some('"') => out.push('"'),
+                    Some('\'') => out.push('\''),
+                    Some(other) => {
+                        out.push('\\');
+                        out.push(other);
+                    }
+                    None => out.push('\\'),
+                }
+            } else {
+                out.push(ch);
+            }
+        }
+        out
+    }
+
     /// Parse primary expressions (literals, identifiers, parentheses, objects, arrays)
     fn parse_primary(&mut self) -> Result<Expr> {
         match self.current().cloned() {
@@ -239,7 +264,7 @@ impl Parser {
                 if s.contains("%(") && s.contains(")s") {
                     self.parse_string_interpolation(&s)
                 } else {
-                    Ok(Expr::String(s))
+                    Ok(Expr::String(Self::unescape_string(&s)))
                 }
             }
             Some(Token::Number(n)) => {
@@ -494,7 +519,7 @@ impl Parser {
 
         if parts.is_empty() {
             // No interpolation found, return as literal string
-            return Ok(Expr::String(s.to_string()));
+            return Ok(Expr::String(Self::unescape_string(s)));
         }
 
         Ok(Expr::StringInterpolation(parts))

@@ -2970,13 +2970,48 @@ impl StdLib {
     }
 
     /// Call a standard library function (static method)
-    pub fn call_function(name: &str, _args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
-        // Simple implementation - just return an error for now
-        // This should dispatch to the appropriate std function
-        Err(JsonnetError::runtime_error(format!(
-            "StdLib function '{}' not implemented",
-            name
-        )))
+    pub fn call_function(name: &str, args: Vec<JsonnetValue>) -> Result<JsonnetValue> {
+        match name {
+            "sort" => Self::sort(args),
+            "uniq" => Self::uniq(args),
+            "mergePatch" => Self::merge_patch(args),
+            "manifestIni" => Self::manifest_ini(args),
+            "manifestPython" => Self::manifest_python(args),
+            "manifestCpp" => Self::manifest_cpp(args),
+            "manifestXmlJsonml" => Self::manifest_xml_jsonml(args),
+            "log2" => Self::log2(args),
+            "log10" => Self::log10(args),
+            "log1p" => Self::log1p(args),
+            "expm1" => Self::expm1(args),
+            "remove" => Self::remove(args),
+            "removeAt" => Self::remove_at(args),
+            "flattenArrays" => Self::flatten_arrays(args),
+            "objectKeysValues" => Self::object_keys_values(args),
+            "objectRemoveKey" => Self::object_remove_key(args),
+            "isInteger" => Self::is_integer(args),
+            "isDecimal" => Self::is_decimal(args),
+            "isEven" => Self::is_even(args),
+            "isOdd" => Self::is_odd(args),
+            "product" => JsonnetValue::product(args),
+            "reverse" => Self::reverse(args),
+            "objectFields" => Self::object_fields(args),
+            "format" => Self::format(args),
+            "makeArray" => Self::make_array(args),
+            "manifestJsonEx" => Self::manifest_json_ex(args),
+            "escapeStringYaml" => Self::escape_string_yaml(args),
+            "prune" => Self::prune(args),
+            "mapWithKey" => Self::map_with_key(args),
+            "objectFieldsEx" => Self::object_fields_ex(args),
+            "objectValuesEx" => Self::object_values_ex(args),
+            "all" => JsonnetValue::all(args),
+            "any" => JsonnetValue::any(args),
+            "sum" => JsonnetValue::sum(args),
+            "objectValues" => Self::object_values(args),
+            _ => Err(JsonnetError::runtime_error(format!(
+                "StdLib function '{}' not implemented",
+                name
+            ))),
+        }
     }
 }
 
