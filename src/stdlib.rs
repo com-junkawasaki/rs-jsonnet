@@ -1045,7 +1045,7 @@ impl<'a> StdLibWithCallback<'a> {
         match &args[0] {
             JsonnetValue::Array(arr) => {
                 // Simple linear search with string comparison
-                let target = format!("{:?}", &args[1]);
+                let target = format!("{:?}", args[1]);
                 for item in arr {
                     if format!("{:?}", item) == target {
                         return Ok(JsonnetValue::boolean(true));
@@ -3809,7 +3809,7 @@ impl JsonnetValue {
         match &args[0] {
             JsonnetValue::Array(arr) => {
                 // Simple linear search with string comparison
-                let target = format!("{:?}", &args[1]);
+                let target = format!("{:?}", args[1]);
                 for item in arr {
                     if format!("{:?}", item) == target {
                         return Ok(JsonnetValue::boolean(true));

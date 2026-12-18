@@ -596,26 +596,24 @@ impl PureEvaluator {
                         self.context.variables.remove(&var_name);
                     }
 
-                    match expr_result {
-                        Ok(value) => {
-                            // Check condition if present
-                            let include = if let Some(ref cond_expr) = condition {
-                                // Bind the loop variable for condition evaluation
-                                let cond_result = self.evaluate_expression((**cond_expr).clone());
-                                match cond_result {
-                                    Ok(JsonnetValue::Boolean(true)) => true,
-                                    Ok(JsonnetValue::Boolean(false)) => false,
-                                    _ => false, // Condition must evaluate to boolean
-                                }
-                            } else {
-                                true
-                            };
-
-                            if include {
-                                result.push(value);
+                    let value = expr_result?;
+                    {
+                        // Check condition if present
+                        let include = if let Some(ref cond_expr) = condition {
+                            // Bind the loop variable for condition evaluation
+                            let cond_result = self.evaluate_expression((**cond_expr).clone());
+                            match cond_result {
+                                Ok(JsonnetValue::Boolean(true)) => true,
+                                Ok(JsonnetValue::Boolean(false)) => false,
+                                _ => false, // Condition must evaluate to boolean
                             }
+                        } else {
+                            true
+                        };
+
+                        if include {
+                            result.push(value);
                         }
-                        Err(e) => return Err(e),
                     }
                 }
 
